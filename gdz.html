@@ -2948,11 +2948,11 @@ function loadGlobiHistory(){
 }
 function normalizeGlobiQuestion(text){
   return String(text||'').toLowerCase().replace(/ё/g,'е')
-    .replace(/https?:\\/\\/\\S+/g,' ')
+    .replace(/https?:\/\/\S+/g,' ')
     .replace(/[№#]/g,' ')
     .replace(/[^а-яa-z0-9]+/g,' ')
-    .replace(/\\b(пожалуйста|подскажи|скажи|можешь|можно|мне|реши|помоги)\\b/g,' ')
-    .replace(/\\s+/g,' ').trim().slice(0,2500);
+    .replace(/\b(пожалуйста|подскажи|скажи|можешь|можно|мне|реши|помоги)\b/g,' ')
+    .replace(/\s+/g,' ').trim().slice(0,2500);
 }
 async function hashGlobiText(value){
   const data=new TextEncoder().encode(String(value||''));
@@ -3052,7 +3052,7 @@ function getGlobiSubjectForQuestion(question){
   return found?(getEffectiveSubjectName(found)||found.name):'Не определён';
 }
 function getGlobiTopicForQuestion(question){
-  const match=String(question||'').match(/(?:тема|параграф|§|урок)\\s*[:№#-]?\\s*([^.!?\\n]{2,100})/i);
+  const match=String(question||'').match(/(?:тема|параграф|§|урок)\s*[:№#-]?\s*([^.!?\n]{2,100})/i);
   return match?match[1].trim():'Не определена';
 }
 async function loadGlobiClassExamples(){
@@ -3481,7 +3481,7 @@ async function sendGlobi(){
     if(typingEl)typingEl.remove();
     globiHistory.push({
       role:'globi',text:reply,question:questionForAnswer,questionId,
-      source:source==='candidate'?'cached':source,
+      source,
       hadAttachment:!!uploadedGlobiContext,
       subject:getGlobiSubjectForQuestion(questionForAnswer),
       topic:getGlobiTopicForQuestion(questionForAnswer),
