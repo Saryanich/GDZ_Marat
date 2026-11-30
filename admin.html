@@ -120,6 +120,7 @@ textarea{resize:vertical;min-height:90px;line-height:1.5}
       <div class="tabs">
         <button class="tab-btn active" data-tab="answers" onclick="switchTab('answers')">📝 Ответы</button>
         <button class="tab-btn" data-tab="moderation" onclick="switchTab('moderation')">🛡️ Модерация <span class="count-badge hidden" id="moderationCount">0</span></button>
+        <button class="tab-btn" data-tab="globi" onclick="switchTab('globi')">🤖 База Globi</button>
         <button class="tab-btn" data-tab="staff" onclick="switchTab('staff')">👥 Сотрудники</button>
         <button class="tab-btn" data-tab="content" onclick="switchTab('content')">📰 Контент</button>
         <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')">📊 Статистика</button>
@@ -238,6 +239,48 @@ textarea{resize:vertical;min-height:90px;line-height:1.5}
       <div class="section">
         <div class="section-title">📜 История модерации (последние)</div>
         <div id="moderationHistory"></div>
+      </div>
+    </div>
+
+    <!-- ============ БАЗА ЗНАНИЙ GLOBI ============ -->
+    <div class="panel" id="panel-globi">
+      <div class="section">
+        <div class="section-title">🤖 Ответы и правила оформления Globi</div>
+        <div class="hint" style="margin-bottom:1rem;">Здесь хранятся только отдельные ответы и предложенные правила оформления. Обычные диалоги не записываются. Проверяй материалы перед публикацией для всего класса.</div>
+        <div class="grid-3">
+          <div class="field">
+            <label>Поиск</label>
+            <input id="globiLearningSearch" placeholder="Вопрос, ответ, тема..." oninput="renderGlobiLearning()">
+          </div>
+          <div class="field">
+            <label>Статус</label>
+            <select id="globiLearningStatus" onchange="renderGlobiLearning()">
+              <option value="all">Все статусы</option>
+              <option value="candidate">Ожидают проверки</option>
+              <option value="approved">Подтверждённые</option>
+              <option value="rejected">Отклонённые</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Тип материала</label>
+            <select id="globiLearningKind" onchange="renderGlobiLearning()">
+              <option value="all">Все материалы</option>
+              <option value="answer">Ответы</option>
+              <option value="example">Примеры оформления</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Предмет</label>
+          <select id="globiLearningSubject" onchange="renderGlobiLearning()">
+            <option value="all">Все предметы</option>
+          </select>
+        </div>
+        <div class="row-actions" style="margin-bottom:1rem;">
+          <button class="btn btn-primary" onclick="loadGlobiLearning()">🔄 Обновить базу</button>
+          <span class="hint" id="globiLearningCount"></span>
+        </div>
+        <div id="globiLearningList"><div class="empty-state">Нажми «Обновить базу»</div></div>
       </div>
     </div>
 
@@ -439,6 +482,7 @@ let prepCache=[];
 let usersCache=[];
 let pendingCache=[];
 let moderationHistoryCache=[];
+let globiLearningCache=[];
 let barrierCheckInterval=null;
 let isWritingBarrier=false;
 let pendingListener=null;
@@ -497,9 +541,92 @@ function switchTab(tab){
   if(tab==='stats')loadStats();
   if(tab==='control')loadControl();
   if(tab==='moderation')loadPending();
+  if(tab==='globi')loadGlobiLearning();
   if(tab==='staff')loadStaff();
 }
 function exitToGdz(){window.location.href='gdz.html';}
+
+/* ==================== БАЗА ЗНАНИЙ GLOBI ==================== */
+async function loadGlobiLearning(){
+  const target=document.getElementById('globiLearningList');
+  if(target)target.innerHTML='<div class="empty-state">Загрузка базы...</div>';
+  try{
+    const [answersSnap,examplesSnap]=await Promise.all([
+      db.collection('GDZ').doc('globi').collection('knowledge').limit(150).get(),
+      db.collection('GDZ').doc('globi').collection('examples').limit(150).get()
+    ]);
+    globiLearningCache=[
+      ...answersSnap.docs.map(d=>({id:d.id,kind:'answer',...d.data()})),
+      ...examplesSnap.docs.map(d=>({id:d.id,kind:'example',...d.data()}))
+    ].sort((a,b)=>(b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0));
+    const subjectSelect=document.getElementById('globiLearningSubject');
+    const chosen=subjectSelect.value||'all';
+    const options=[...new Set(globiLearningCache.map(x=>x.subject).filter(Boolean))].sort();
+    subjectSelect.innerHTML='<option value="all">Все предметы</option>'+options.map(v=>'<option value="'+escapeHtml(v)+'">'+escapeHtml(v)+'</option>').join('');
+    subjectSelect.value=options.includes(chosen)?chosen:'all';
+    renderGlobiLearning();
+  }catch(e){
+    console.error('Globi learning load:',e);
+    if(target)target.innerHTML='<div class="empty-state">Не удалось загрузить базу. Проверь правила Firestore для GDZ/globi/knowledge и examples.</div>';
+    toast('Ошибка загрузки базы Globi',true);
+  }
+}
+function renderGlobiLearning(){
+  const target=document.getElementById('globiLearningList');
+  if(!target)return;
+  const search=(document.getElementById('globiLearningSearch')?.value||'').trim().toLowerCase();
+  const status=document.getElementById('globiLearningStatus')?.value||'all';
+  const kind=document.getElementById('globiLearningKind')?.value||'all';
+  const subject=document.getElementById('globiLearningSubject')?.value||'all';
+  const items=globiLearningCache.filter(item=>{
+    if(status!=='all'&&(item.status||'candidate')!==status)return false;
+    if(kind!=='all'&&item.kind!==kind)return false;
+    if(subject!=='all'&&item.subject!==subject)return false;
+    const hay=[item.question,item.answer,item.formatRule,item.subject,item.topic].join(' ').toLowerCase();
+    return !search||hay.includes(search);
+  });
+  const count=document.getElementById('globiLearningCount');
+  if(count)count.textContent='Показано '+items.length+' из '+globiLearningCache.length;
+  if(!items.length){target.innerHTML='<div class="empty-state">По выбранным фильтрам ничего нет</div>';return;}
+  target.innerHTML=items.map(item=>{
+    const title=item.kind==='example'?'📐 Пример оформления':'💡 Ответ Globi';
+    const body=item.kind==='example'?item.formatRule:item.answer;
+    const statusLabel={candidate:'Ожидает проверки',approved:'Подтверждено',rejected:'Отклонено'}[item.status||'candidate']||item.status||'Ожидает проверки';
+    const safeId=String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
+    return `<div class="list-item">
+      <div class="list-item-head">
+        <div>
+          <div class="list-item-title">${title} · ${escapeHtml(item.subject||'Предмет не определён')}</div>
+          <div class="list-item-meta">Тема: ${escapeHtml(item.topic||'не указана')} · Статус: ${escapeHtml(statusLabel)} · ${item.grade||6} класс</div>
+        </div>
+      </div>
+      <div style="font-weight:700;margin:.5rem 0;">${escapeHtml(item.question||'Правило оформления')}</div>
+      <div style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:rgba(0,0,0,.12);padding:.75rem;border-radius:10px;">${escapeHtml(body||'Пустой материал')}</div>
+      <div class="row-actions" style="margin-top:.75rem;">
+        <button class="btn btn-success btn-sm" onclick="setGlobiLearningStatus('${item.kind}','${safeId}','approved')" ${item.status==='approved'?'disabled':''}>✅ Подтвердить</button>
+        <button class="btn btn-danger btn-sm" onclick="setGlobiLearningStatus('${item.kind}','${safeId}','rejected')" ${item.status==='rejected'?'disabled':''}>✕ Отклонить</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function setGlobiLearningStatus(kind,id,status){
+  if(!['answer','example'].includes(kind)||!['approved','rejected'].includes(status))return;
+  try{
+    const collection=kind==='example'?'examples':'knowledge';
+    await db.collection('GDZ').doc('globi').collection(collection).doc(id).update({
+      status,
+      reviewedAt:Date.now(),
+      reviewedBy:currentUser&&currentUser.uid||''
+    });
+    const item=globiLearningCache.find(x=>x.id===id&&x.kind===kind);
+    if(item)item.status=status;
+    renderGlobiLearning();
+    toast(status==='approved'?'Материал подтверждён':'Материал отклонён');
+  }catch(e){
+    console.error(e);
+    toast('Не удалось изменить статус. Проверь права администратора.',true);
+  }
+}
 
 /* ==================== ПРЕДМЕТЫ ==================== */
 async function loadSubjects(){
