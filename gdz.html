@@ -3017,6 +3017,101 @@ function buildContext(userQuestion){
   return parts.join('\n');
 }
 
+/* ==================== ЛОКАЛЬНЫЙ GLOBI: ОТВЕТЫ БЕЗ ИИ ==================== */
+const globiLocalCache=new Map();
+
+function getGlobiTargetDate(offset){
+  const d=getMoscowDate();
+  d.setDate(d.getDate()+offset);
+  return d;
+}
+function formatGlobiDate(d){
+  return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+}
+function getGlobiLessonName(lesson){
+  return typeof lesson==='string'?lesson:(lesson?.name||'');
+}
+function getGlobiHomeworkForDate(offset){
+  const date=getGlobiTargetDate(offset);
+  const dayKey=DAY_KEYS_EN[date.getDay()];
+  const lessons=getScheduleForDay(dayKey);
+  const result=[];
+  const seen=new Set();
+
+  for(const lesson of lessons){
+    const lessonName=getGlobiLessonName(lesson);
+    if(!lessonName||isSpecialLesson(lessonName))continue;
+    const subj=findSubjectForLesson(lessonName);
+    if(!subj||isGroupNotChosen(subj))continue;
+    const items=answers.filter(a=>answerMatchesSubject(a,subj)&&isHwActual(a)&&isHwDateMatchDay(a,date));
+    for(const a of items){
+      const key=a.id||[a.subjectId,a.number,a.date].join('|');
+      if(seen.has(key))continue;
+      seen.add(key);
+      result.push({subject:getEffectiveSubjectName(subj)||subj.name,answer:a});
+    }
+  }
+  return result;
+}
+function buildGlobiHomeworkReply(offset){
+  const date=getGlobiTargetDate(offset);
+  const dayKey=DAY_KEYS_EN[date.getDay()];
+  const dayName=DAY_NAMES_RU[dayKey]||dayKey;
+  const lessons=getScheduleForDay(dayKey);
+  if(!lessons.length)return 'На '+(offset===0?'сегодня':'завтра')+' расписание пока не добавлено. Не хочу придумывать задания — проверь у учителя или уточни позже.';
+
+  const homework=getGlobiHomeworkForDate(offset);
+  const lessonNames=lessons.map(getGlobiLessonName).filter(Boolean);
+  if(!homework.length){
+    return 'На '+(offset===0?'сегодня':'завтра')+' ('+dayName+', '+formatGlobiDate(date)+') по расписанию: '+lessonNames.join(', ')+'. В базе ГДЗ пока нет опубликованных заданий на эту дату.';
+  }
+  return 'ДЗ на '+(offset===0?'сегодня':'завтра')+' ('+dayName+', '+formatGlobiDate(date)+'):\n'+homework.map(x=>'• '+x.subject+(x.answer.number?' №'+x.answer.number:'')+': '+String(x.answer.text||'').trim()).join('\n\n');
+}
+function buildGlobiLocalAnswer(question){
+  const q=normName(question);
+  const now=getMoscowDate();
+  const dayKey=getMoscowDayKey();
+  const todayName=DAY_NAMES_RU[dayKey]||'сегодня';
+  const asksTomorrow=/(завтра|на завтра|следующ\w* день)/.test(q);
+  const asksToday=/(сегодня|на сегодня)/.test(q);
+  const offset=asksTomorrow?1:0;
+  const cacheKey=[q,formatGlobiDate(now),answers.length,Object.keys(schedule||{}).length].join('|');
+  if(globiLocalCache.has(cacheKey))return globiLocalCache.get(cacheKey);
+
+  let reply=null;
+  if(/^(какое )?(сегодня )?(число|дата|день|день недели|время)( сейчас)?$/.test(q)||/(какое сегодня число|какая сегодня дата|какой сегодня день|сколько времени)/.test(q)){
+    reply=formatGlobiDate(now)+', '+todayName+'. Сейчас '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0)+' по Москве.';
+  }else if(/расписан/.test(q)){
+    const targetOffset=asksTomorrow?1:0;
+    const date=getGlobiTargetDate(targetOffset);
+    const key=DAY_KEYS_EN[date.getDay()];
+    const lessons=getScheduleForDay(key);
+    const label=targetOffset?'завтра':'сегодня';
+    reply=lessons.length?'Расписание на '+label+' ('+(DAY_NAMES_RU[key]||key)+', '+formatGlobiDate(date)+'):\n'+lessons.map((l,i)=>(i+1)+'. '+getGlobiLessonName(l)).join('\n'):'Расписание на '+label+' пока не добавлено.';
+  }else if(/(что задали|какое дз|домашн|дз на|дз сегодня|дз завтра|задание на)/.test(q)){
+    if(asksTomorrow||asksToday)reply=buildGlobiHomeworkReply(offset);
+    else{
+      const items=getActualAnswers();
+      reply=items.length?'Актуальные задания в базе:\n'+items.map(a=>{
+        const subj=subjects.find(x=>x.id===a.subjectId)||subjects.find(x=>x.id===getEffectiveSubjectIdForAnswer(a));
+        return '• '+(subj?(getEffectiveSubjectName(subj)||subj.name):'Предмет')+(a.number?' №'+a.number:'')+(a.date?' ('+a.date+')':'')+': '+String(a.text||'').trim();
+      }).join('\n\n'):'В базе пока нет актуальных опубликованных заданий.';
+    }
+  }else if(/(контрольн|к р|тест)/.test(q)){
+    const list=testsAnswers.filter(a=>isAnswerVisibleForUser(a)&&(!asksTomorrow||!a.date||isHwDateMatchDay(a,getGlobiTargetDate(1))));
+    reply=list.length?'Контрольные в базе:\n'+list.map(a=>{
+      const subj=subjects.find(x=>x.id===a.subjectId)||subjects.find(x=>x.id===getEffectiveSubjectIdForAnswer(a));
+      return '• '+(subj?(getEffectiveSubjectName(subj)||subj.name):'Предмет')+' — '+(a.title||'контрольная')+(a.date?' ('+a.date+')':'')+': '+String(a.text||'').trim();
+    }).join('\n\n'):'В базе пока нет опубликованных контрольных.';
+  }
+
+  if(reply!==null){
+    globiLocalCache.set(cacheKey,reply);
+    if(globiLocalCache.size>100)globiLocalCache.clear();
+  }
+  return reply;
+}
+
 function buildActions(reply){
   const actions=[];
   const lower=reply.toLowerCase();
@@ -3042,6 +3137,22 @@ async function sendGlobi(){
 
   globiHistory.push({role:'user',text,time:timeStr});
   renderGlobiMessages();
+
+  // Типовые запросы отвечаются локально: никаких вызовов ИИ и расхода лимита.
+  const localReply=buildGlobiLocalAnswer(text);
+  if(localReply!==null){
+    globiHistory.push({
+      role:'globi',
+      text:localReply,
+      time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),
+      actions:buildActions(localReply)
+    });
+    renderGlobiMessages();
+    await saveGlobiHistory();
+    sendBtn.disabled=false;
+    input.focus();
+    return;
+  }
 
   const chat=document.getElementById('globiChat');
   const typing=document.createElement('div');
