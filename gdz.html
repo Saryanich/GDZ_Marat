@@ -3230,7 +3230,7 @@ async function sendGlobi(){
   renderGlobiMessages();
 
   // Типовые запросы отвечаются локально: никаких вызовов ИИ и расхода лимита.
-  const localReply=uploadedGlobiContext?null:buildGlobiLocalAnswer(text);
+  const localReply=buildGlobiLocalAnswer(text);
   if(localReply!==null){
     globiHistory.push({
       role:'globi',
