@@ -673,6 +673,11 @@ body.theme-pink .drawer{background:rgba(26,8,18,0.98)}
 .msg.user .msg-time{color:rgba(255,255,255,0.75)}
 .msg-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:.7rem;padding-top:.7rem;
   border-top:1px solid var(--border)}
+.globi-feedback{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px solid var(--border)}
+.globi-feedback button{border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.045);color:var(--text);padding:7px 12px;font-family:inherit;font-weight:600;font-size:.78rem;cursor:pointer}
+.globi-feedback button:hover{border-color:var(--accent-bright);background:rgba(52,211,153,.12)}
+.globi-feedback-state{font-size:.72rem;color:var(--text-2);margin-top:7px}
+.globi-source-note{font-size:.7rem;color:var(--text-3);margin-top:7px}
 .msg-action-btn{padding:.45rem .85rem;border-radius:999px;
   background:rgba(52,211,153,0.15);border:1px solid rgba(52,211,153,0.4);
   color:var(--accent-bright);font-size:.78rem;font-weight:600;cursor:pointer;
@@ -1462,6 +1467,9 @@ const NATIVE_GROUPS={
 let currentUser=null,currentGlobalId='',currentName='',currentRole='guest',isGuest=true;
 let subjects=[],answers=[],testsAnswers=[],news=[],prep=[],schedule={};
 let globiHistory=[];
+let globiPendingCorrection=null;
+const globiQuestionCache=new Map();
+const globiClassExamplesCache={loaded:false,items:[]};
 let uploadedGlobiContext='';
 let uploadedGlobiFileName='';
 let chatMessages=[];
@@ -2842,7 +2850,7 @@ function renderGlobi(){
       </div>
       <div class="globi-file-status" id="globiFileStatus"></div>
       <div class="globi-hint">📎 Фото, PDF, DOCX и текстовые файлы. Содержимое читается целиком на устройстве; ИИ получает его только при отправке вопроса.</div>
-      <div class="globi-hint">Удерживай сообщение, чтобы удалить его</div>
+      <div class="globi-hint">Обычные диалоги не сохраняются. Globi запоминает только ответы и примеры, которые ты оценил кнопкой 👍.</div>
     </div>`;
   loadGlobiHistory();
 }
@@ -2933,14 +2941,155 @@ function quickAsk(text){
   sendGlobi();
 }
 
-async function loadGlobiHistory(){
-  try{
-    const doc=await db.collection('GDZ').doc('globi').collection('chats').doc(currentGlobalId).get();
-    if(doc.exists&&Array.isArray(doc.data().messages)){
-      globiHistory=doc.data().messages.slice(-30);
-    }else{globiHistory=[];}
-  }catch(e){globiHistory=[];}
+function loadGlobiHistory(){
+  // Переписка существует только в памяти текущей вкладки.
+  globiHistory=[];
   renderGlobiMessages();
+}
+function normalizeGlobiQuestion(text){
+  return String(text||'').toLowerCase().replace(/ё/g,'е')
+    .replace(/https?:\\/\\/\\S+/g,' ')
+    .replace(/[№#]/g,' ')
+    .replace(/[^а-яa-z0-9]+/g,' ')
+    .replace(/\\b(пожалуйста|подскажи|скажи|можешь|можно|мне|реши|помоги)\\b/g,' ')
+    .replace(/\\s+/g,' ').trim().slice(0,2500);
+}
+async function hashGlobiText(value){
+  const data=new TextEncoder().encode(String(value||''));
+  if(window.crypto&&crypto.subtle){
+    const digest=await crypto.subtle.digest('SHA-256',data);
+    return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  let h=2166136261;
+  for(const byte of data){h^=byte;h=Math.imul(h,16777619);}
+  return 'fallback-'+(h>>>0).toString(16);
+}
+async function getGlobiQuestionId(question,attachmentText=''){
+  const base=normalizeGlobiQuestion(question);
+  const attachment=String(attachmentText||'').trim();
+  const attachmentHash=attachment?await hashGlobiText(attachment):'';
+  return hashGlobiText(base+'|attachment:'+attachmentHash);
+}
+function getGlobiKnowledgeCollection(){
+  return db.collection('GDZ').doc('globi').collection('knowledge');
+}
+async function findGlobiSavedAnswer(questionId){
+  if(globiQuestionCache.has(questionId))return globiQuestionCache.get(questionId);
+  const uid=currentUser&&currentUser.uid;
+  const collection=getGlobiKnowledgeCollection();
+  if(uid){
+    try{
+      const personal=await collection.doc(questionId).collection('revisions').doc(uid).get();
+      if(personal.exists&&personal.data().answer){
+        const result={...personal.data(),id:questionId,source:'revision'};
+        globiQuestionCache.set(questionId,result);
+        return result;
+      }
+    }catch(e){console.warn('Globi personal answer cache:',e);}
+  }
+  try{
+    const snap=await collection.doc(questionId).get();
+    if(snap.exists){
+      const data=snap.data()||{};
+      if(data.answer&&data.status!=='rejected'){
+        const result={...data,id:questionId,source:'cached'};
+        globiQuestionCache.set(questionId,result);
+        return result;
+      }
+    }
+  }catch(e){console.warn('Globi answer cache:',e);}
+  return null;
+}
+async function saveGlobiCandidate(questionId,question,answer){
+  const ref=getGlobiKnowledgeCollection().doc(questionId);
+  const uid=currentUser&&currentUser.uid;
+  if(!uid)return {answer,source:'session'};
+  try{
+    await db.runTransaction(async tx=>{
+      const snap=await tx.get(ref);
+      if(!snap.exists){
+        tx.set(ref,{
+          questionId,question:String(question||'').slice(0,1200),
+          normalizedQuestion:normalizeGlobiQuestion(question),
+          answer:String(answer||'').slice(0,12000),
+          subject:getGlobiSubjectForQuestion(question),
+          topic:getGlobiTopicForQuestion(question),
+          grade:6,status:'candidate',createdBy:uid,
+          createdAt:Date.now(),updatedAt:Date.now()
+        });
+      }
+    });
+    const saved=await ref.get();
+    const data=saved.exists?saved.data():{question,answer,status:'candidate'};
+    const result={...data,id:questionId,source:'cached'};
+    globiQuestionCache.set(questionId,result);
+    return result;
+  }catch(e){
+    console.warn('Не удалось сохранить ответ Globi:',e);
+    return {question,answer,source:'session',status:'session'};
+  }
+}
+async function saveGlobiRevision(questionId,question,answer){
+  const uid=currentUser&&currentUser.uid;
+  if(!uid)return false;
+  try{
+    await getGlobiKnowledgeCollection().doc(questionId).collection('revisions').doc(uid).set({
+      question:String(question||'').slice(0,1200),
+      answer:String(answer||'').slice(0,12000),
+      createdBy:uid,status:'personal',updatedAt:Date.now()
+    },{merge:true});
+    const result={question,answer,id:questionId,source:'revision',status:'personal'};
+    globiQuestionCache.set(questionId,result);
+    return true;
+  }catch(e){console.warn('Не удалось сохранить исправленный вариант:',e);return false;}
+}
+function getGlobiSubjectForQuestion(question){
+  const q=normalizeGlobiQuestion(question);
+  const found=subjects.find(item=>{
+    const name=normalizeGlobiQuestion(getEffectiveSubjectName(item)||item.name||'');
+    return name&&q.includes(name);
+  });
+  return found?(getEffectiveSubjectName(found)||found.name):'Не определён';
+}
+function getGlobiTopicForQuestion(question){
+  const match=String(question||'').match(/(?:тема|параграф|§|урок)\\s*[:№#-]?\\s*([^.!?\\n]{2,100})/i);
+  return match?match[1].trim():'Не определена';
+}
+async function loadGlobiClassExamples(){
+  if(globiClassExamplesCache.loaded)return globiClassExamplesCache.items;
+  globiClassExamplesCache.loaded=true;
+  try{
+    const snap=await db.collection('GDZ').doc('globi').collection('examples')
+      .where('status','==','approved').limit(30).get();
+    globiClassExamplesCache.items=snap.docs.map(d=>({id:d.id,...d.data()}));
+  }catch(e){console.warn('Не удалось загрузить правила оформления класса:',e);}
+  return globiClassExamplesCache.items;
+}
+async function saveGlobiClassExample(questionId,message){
+  const uid=currentUser&&currentUser.uid;
+  if(!uid||!message||!message.text)return false;
+  try{
+    await db.collection('GDZ').doc('globi').collection('examples').doc(questionId+'_'+uid).set({
+      subject:message.subject||getGlobiSubjectForQuestion(message.question),
+      topic:message.topic||getGlobiTopicForQuestion(message.question),
+      grade:6,formatRule:String(message.text).slice(0,5000),
+      sourceType:'student_classwork',status:'pending',
+      createdBy:uid,createdAt:Date.now(),updatedAt:Date.now()
+    },{merge:true});
+    return true;
+  }catch(e){console.warn('Не удалось отправить пример оформления:',e);return false;}
+}
+async function saveGlobiFeedback(message,vote){
+  const uid=currentUser&&currentUser.uid;
+  if(!uid||!message||!message.questionId)return false;
+  try{
+    await getGlobiKnowledgeCollection().doc(message.questionId).collection('feedback').doc(uid).set({
+      vote,question:String(message.question||'').slice(0,1200),
+      answer:String(message.text||'').slice(0,12000),
+      createdBy:uid,updatedAt:Date.now()
+    },{merge:true});
+    return true;
+  }catch(e){console.warn('Не удалось сохранить оценку Globi:',e);return false;}
 }
 function renderGlobiMessages(){
   const c=document.getElementById('globiChat');
@@ -2955,12 +3104,43 @@ function renderGlobiMessages(){
     const actions=m.actions&&m.actions.length
       ?`<div class="msg-actions">${m.actions.map(a=>`<button class="msg-action-btn" onclick="${a.onclick}">${a.icon} ${a.label}</button>`).join('')}</div>`
       :'';
-    return `<div class="msg ${cls}" data-idx="${idx}"><div>${esc(m.text)}</div>${actions}<div class="msg-time">${m.time||''}</div></div>`;
+    const feedback=m.role==='globi'&&m.questionId&&!m.noFeedback
+      ?(m.feedbackDone
+        ?`<div class="globi-feedback-state">${m.feedbackDone==='up'?'👍 Вариант сохранён':'👎 Отмечено: требуется исправление'}</div>`
+        :`<div class="globi-feedback"><button onclick="rateGlobiAnswer(${idx},'up')">👍 Запомнить</button><button onclick="rateGlobiAnswer(${idx},'down')">👎 Исправить</button></div>`)
+      :'';
+    const source=m.role==='globi'&&m.source==='cached'
+      ?'<div class="globi-source-note">Сохранённый вариант · без обращения к Gemini</div>'
+      :m.role==='globi'&&m.source==='revision'
+        ?'<div class="globi-source-note">Твой исправленный вариант</div>':'';
+    return `<div class="msg ${cls}" data-idx="${idx}"><div>${esc(m.text)}</div>${actions}${feedback}${source}<div class="msg-time">${m.time||''}</div></div>`;
   }).join('');
   c.scrollTop=c.scrollHeight;
   bindGlobiLongPress();
 }
-
+async function rateGlobiAnswer(idx,vote){
+  const message=globiHistory[idx];
+  if(!message||message.role!=='globi'||message.feedbackDone)return;
+  if(message.source==='local'){
+    message.feedbackDone=vote;
+    renderGlobiMessages();
+    toast(vote==='up'?'Спасибо! Локальный ответ не расходовал лимит ИИ.':'Напиши, что нужно исправить, или приложи пример.');
+    if(vote==='down')globiPendingCorrection={questionId:null,question:message.question||'',answer:message.text};
+    return;
+  }
+  const saved=await saveGlobiFeedback(message,vote);
+  if(!saved){toast('Не удалось сохранить оценку. Проверьте подключение.',true);return;}
+  message.feedbackDone=vote;
+  if(vote==='up'){
+    if(message.hadAttachment)await saveGlobiClassExample(message.questionId,message);
+    toast('👍 Вариант запомнен. Повторный такой вопрос не потребует Gemini.');
+  }else{
+    globiPendingCorrection={questionId:message.questionId,question:message.question,answer:message.text};
+    globiHistory.push({role:'globi',text:'Покажи, как правильно: отправь фото классной работы или напиши, что именно нужно изменить. Я переделаю ответ с учётом примера.',time:'сейчас',noFeedback:true});
+    toast('Пришли пример или напиши замечание.');
+  }
+  renderGlobiMessages();
+}
 function bindGlobiLongPress(){
   const c=document.getElementById('globiChat');
   if(!c)return;
@@ -2977,9 +3157,7 @@ function bindGlobiLongPress(){
         el.classList.remove('pressing');
         const idx=parseInt(el.dataset.idx,10);
         if(isNaN(idx))return;
-        showConfirm('Удалить сообщение?','Оно будет удалено из истории чата.',()=>{
-          deleteGlobiMessage(idx);
-        });
+        showConfirm('Удалить сообщение?','Оно будет удалено только из текущего сеанса.',()=>deleteGlobiMessage(idx));
       },600);
     };
     const cancel=()=>{
@@ -2998,31 +3176,18 @@ function bindGlobiLongPress(){
     });
   });
 }
-
-async function deleteGlobiMessage(idx){
+function deleteGlobiMessage(idx){
   if(idx<0||idx>=globiHistory.length)return;
   globiHistory.splice(idx,1);
   renderGlobiMessages();
-  await saveGlobiHistory();
-  toast('Сообщение удалено');
 }
-async function clearGlobiChat(){
-  showConfirm('Очистить чат?','Все сообщения с Globi будут удалены.',async()=>{
+function clearGlobiChat(){
+  showConfirm('Очистить чат?','Переписка исчезнет из текущего сеанса и не хранится на сервере.',()=>{
     globiHistory=[];
+    globiPendingCorrection=null;
     renderGlobiMessages();
-    await saveGlobiHistory();
-    toast('Чат очищен');
+    toast('Текущий диалог очищен');
   });
-}
-async function saveGlobiHistory(){
-  try{
-    await db.collection('GDZ').doc('globi').collection('chats').doc(currentGlobalId).set({
-      globalId:currentGlobalId,
-      displayName:currentName,
-      messages:globiHistory.slice(-50),
-      updatedAt:Date.now()
-    },{merge:true});
-  }catch(e){console.warn(e);}
 }
 
 function buildContext(userQuestion){
@@ -3030,7 +3195,7 @@ function buildContext(userQuestion){
   const now=getMoscowDate();
   const dayRu=DAY_NAMES_RU[getMoscowDayKey()];
 
-  parts.push(`Ты — Globi, ИИ-помощник сайта «ГДЗ Марат» для школьников.
+  parts.push(`Ты — Globi, ИИ-помощник сайта «ГДЗ Марат» для учеников 6 класса.
 
 ТЕКУЩАЯ ДАТА И ВРЕМЯ (московское): ${formatMoscowDate()}
 Сегодня: ${dayRu}, ${now.getDate()}.${String(now.getMonth()+1).padStart(2,'0')}.${now.getFullYear()}
@@ -3038,24 +3203,25 @@ function buildContext(userQuestion){
 ТВОИ ПРАВИЛА (обязательно):
 1. ОБЯЗАТЕЛЬНО давай КОНКРЕТНЫЙ ответ из данных ниже. Если есть расписание — назови точное время и урок. Если есть ДЗ — назови номер, предмет и текст. Если есть контрольная — назови её и дату.
 2. НЕ отправляй в разделы сайта, если ответ ЕСТЬ в данных ниже. Только если данных реально нет — тогда предложи раздел.
-3. НЕ здоровайся повторно, если в истории диалога уже было приветствие.
-4. Отвечай кратко (2–5 предложений), дружелюбно, на «ты».
-5. Мотивируй, поддерживай, не осуждай за списывание.
-6. Если пользователь просит «объясни упражнение» — разбей на шаги, объясни суть, приведи пример.
-7. Если пользователь спрашивает дату/время/день недели — отвечай по московскому времени из блока выше.
-8. Если спрашивает «что задали на завтра» — смотри расписание на завтра (следующий день после сегодняшнего) и ищи ДЗ по этим предметам.`);
-
-  if(globiHistory.length>0){
-    parts.push(`\n💬 ИСТОРИЯ ДИАЛОГА:`);
-    globiHistory.slice(-8).forEach(m=>{
-      const who=m.role==='user'?'Пользователь':'Globi';
-      parts.push(`${who}: ${m.text}`);
-    });
-  }
+3. Отвечай кратко (2–5 предложений), дружелюбно, на «ты». Не выдумывай факты, темы, номера заданий или требования учителя.
+4. Объясняй на уровне программы 6 класса: сначала используй уже пройденные методы, более сложный способ отдельно помечай.
+5. Если приложена классная работа, анализируй распознанный текст, выделяй порядок действий и правила оформления. Не принимай случайную ошибку за правило и не повторяй личные данные с листа.
+6. Сверяй решение с программой 6 класса, условием задания и приложенным образцом. При расхождениях объясняй, что именно не совпадает.
+7. Если приложен текст или снимок стороннего ГДЗ, используй его как источник для сверки, но сформируй собственное объяснение. Не заявляй, что открыл сайт или проверил источник, если его содержимое не было передано.
+8. Если пользователь спрашивает дату/время/день недели — отвечай по московскому времени из блока выше.
+9. Если спрашивает «что задали на завтра» — смотри расписание на завтра и ищи ДЗ по этим предметам.`);
 
   parts.push(`\n👤 Пользователь: ${currentName} (${currentRole}).`);
   if(uploadedGlobiContext){
-    parts.push(`\n📎 ПОЛНОЕ СОДЕРЖИМОЕ ФАЙЛА «${uploadedGlobiFileName}» (учитывай все страницы и разделы, не сокращай):\n${uploadedGlobiContext}`);
+    parts.push(`\n📎 ПОЛНОЕ СОДЕРЖИМОЕ ФАЙЛА «${uploadedGlobiFileName}» (учитывай весь извлечённый текст, не сокращай):\n${uploadedGlobiContext}`);
+    parts.push('Если это пример классной работы, в конце ответа отдельно дай короткий блок «Как оформлять в нашем классе». Не повторяй имена и другие персональные данные из примера.');
+  }
+  if(globiClassExamplesCache.items.length){
+    parts.push('\n📘 ПОДТВЕРЖДЁННЫЕ ПРАВИЛА ОФОРМЛЕНИЯ КЛАССА:');
+    globiClassExamplesCache.items.slice(0,10).forEach(example=>{
+      parts.push('- '+(example.subject||'Предмет')+' / '+(example.topic||'тема не указана')+': '+String(example.formatRule||'').slice(0,900));
+    });
+    parts.push('Используй эти примеры только для подходящих предметов и тем. Если новый образец учителя противоречит старому, сообщи об этом.');
   }
 
   if(subjects.length){
@@ -3225,84 +3391,109 @@ async function sendGlobi(){
 
   const now=getMoscowDate();
   const timeStr=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-
+  const correction=globiPendingCorrection;
   globiHistory.push({role:'user',text,time:timeStr});
   renderGlobiMessages();
 
-  // Типовые запросы отвечаются локально: никаких вызовов ИИ и расхода лимита.
-  const localReply=buildGlobiLocalAnswer(text);
-  if(localReply!==null){
-    globiHistory.push({
-      role:'globi',
-      text:localReply,
-      time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),
-      actions:buildActions(localReply)
-    });
-    renderGlobiMessages();
-    await saveGlobiHistory();
-    sendBtn.disabled=false;
-    input.focus();
-    return;
-  }
-
-  const chat=document.getElementById('globiChat');
-  const typing=document.createElement('div');
-  typing.className='msg globi';
-  typing.id='typingIndicator';
-  typing.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
-  chat.appendChild(typing);
-  chat.scrollTop=chat.scrollHeight;
-
-  const fullPrompt=buildContext(text);
+  const questionForAnswer=correction?correction.question:text;
+  const questionId=correction&&correction.questionId
+    ?correction.questionId
+    :await getGlobiQuestionId(text,uploadedGlobiContext);
 
   try{
+    if(!correction){
+      const localReply=buildGlobiLocalAnswer(text);
+      if(localReply!==null){
+        globiHistory.push({
+          role:'globi',text:localReply,question:text,source:'local',
+          time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),
+          actions:buildActions(localReply)
+        });
+        renderGlobiMessages();
+        return;
+      }
+
+      const cached=await findGlobiSavedAnswer(questionId);
+      if(cached&&cached.answer){
+        globiHistory.push({
+          role:'globi',text:cached.answer,question:text,questionId,
+          source:cached.source||'cached',hadAttachment:!!uploadedGlobiContext,
+          time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),
+          actions:buildActions(cached.answer)
+        });
+        renderGlobiMessages();
+        return;
+      }
+    }
+
+    const chat=document.getElementById('globiChat');
+    const typing=document.createElement('div');
+    typing.className='msg globi';
+    typing.id='typingIndicator';
+    typing.innerHTML='<div class="typing"><span></span><span></span><span></span></div>';
+    chat.appendChild(typing);
+    chat.scrollTop=chat.scrollHeight;
+
+    await loadGlobiClassExamples();
+    let fullPrompt=buildContext(text);
+    if(correction){
+      fullPrompt+='\n\nПЕРЕДЕЛКА ПО ОЦЕНКЕ УЧЕНИКА:\nПредыдущий вариант: '+correction.answer+
+        '\nИсходный вопрос: '+correction.question+
+        '\nНовое замечание/образец ученика: '+text+
+        (uploadedGlobiContext?'\nНовый или повторно приложенный образец (OCR):\n'+uploadedGlobiContext:'')+
+        '\nИсправь предыдущий ответ. Сохрани правильную часть, исправь проблемное, проверь уровень программы 6 класса и оформление. Дай один окончательный вариант.';
+    }
+
     const res=await fetch(GLOBI_PROXY,{
       method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({prompt:fullPrompt})
     });
+    if(!res.ok)throw new Error('ИИ вернул HTTP '+res.status);
     const data=await res.json();
-
     let reply='';
     if(data.steps){
-      for(const s of data.steps){
-        if(s.type==='model_output'&&s.content){
-          for(const c of s.content){
-            if(c.type==='text'&&c.text){
-              reply=reply+c.text;
-            }
+      for(const step of data.steps){
+        if(step.type==='model_output'&&step.content){
+          for(const part of step.content){
+            if(part.type==='text'&&part.text)reply+=part.text;
           }
         }
       }
     }
-
     if(!reply){
-      if(data.error){
-        reply='Ошибка: '+(data.error.message||JSON.stringify(data.error));
-      }else{
-        reply='Не могу сейчас ответить, попробуй ещё раз.';
-      }
+      if(data.error)throw new Error(data.error.message||'Ошибка Gemini');
+      throw new Error('Пустой ответ ИИ');
     }
 
-    const actions=buildActions(reply);
+    let source='candidate';
+    if(correction){
+      source='revision';
+      await saveGlobiRevision(questionId,questionForAnswer,reply);
+      globiPendingCorrection=null;
+    }else{
+      const saved=await saveGlobiCandidate(questionId,text,reply);
+      if(saved&&saved.answer)reply=saved.answer;
+      source=saved&&saved.source==='session'?'session':'candidate';
+    }
+
+    const typingEl=document.getElementById('typingIndicator');
+    if(typingEl)typingEl.remove();
     globiHistory.push({
-      role:'globi',
-      text:reply,
+      role:'globi',text:reply,question:questionForAnswer,questionId,
+      source:source==='candidate'?'cached':source,
+      hadAttachment:!!uploadedGlobiContext,
+      subject:getGlobiSubjectForQuestion(questionForAnswer),
+      topic:getGlobiTopicForQuestion(questionForAnswer),
       time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),
-      actions
+      actions:buildActions(reply)
     });
-
-    const typingEl=document.getElementById('typingIndicator');
-    if(typingEl)typingEl.remove();
     renderGlobiMessages();
-
-    await saveGlobiHistory();
-
   }catch(e){
-    console.error(e);
+    console.error('Globi:',e);
     const typingEl=document.getElementById('typingIndicator');
     if(typingEl)typingEl.remove();
-    globiHistory.push({role:'globi',text:'Ошибка соединения. Попробуй позже.',time:'—'});
+    globiHistory.push({role:'globi',text:'Сейчас не удалось получить ответ. Попробуй ещё раз позже.',time:'—',noFeedback:true});
     renderGlobiMessages();
   }finally{
     sendBtn.disabled=false;
