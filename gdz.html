@@ -686,6 +686,10 @@ body.theme-pink .drawer{background:rgba(26,8,18,0.98)}
 .typing span:nth-child(2){animation-delay:.15s}
 .typing span:nth-child(3){animation-delay:.3s}
 @keyframes typingBounce{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
+.globi-file-btn{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);font-size:1.2rem;cursor:pointer}
+.globi-file-btn input{display:none}
+.globi-file-status{font-size:.75rem;color:var(--text-2);min-height:0;margin-top:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.globi-file-status:empty{display:none}
 .globi-input-bar{display:flex;gap:8px;align-items:flex-end}
 .globi-input{flex:1;padding:.9rem 1.1rem;background:var(--card);
   border:1px solid var(--border);border-radius:22px;color:var(--text);
@@ -1458,6 +1462,8 @@ const NATIVE_GROUPS={
 let currentUser=null,currentGlobalId='',currentName='',currentRole='guest',isGuest=true;
 let subjects=[],answers=[],testsAnswers=[],news=[],prep=[],schedule={};
 let globiHistory=[];
+let uploadedGlobiContext='';
+let uploadedGlobiFileName='';
 let chatMessages=[];
 let currentView={type:null,id:null};
 let vacationUnsubscribe=null,heartbeatTimer=null;
@@ -2830,13 +2836,95 @@ function renderGlobi(){
     <div class="globi-wrap">
       <div class="globi-chat" id="globiChat"></div>
       <div class="globi-input-bar">
+        <label class="globi-file-btn" title="Прикрепить фото или документ">📎<input id="globiFileInput" type="file" accept="image/*,.pdf,.txt,.md,.csv,.json,.xml,.html,.log,.docx" onchange="handleGlobiFile(this.files&&this.files[0]);this.value=''"></label>
         <textarea class="globi-input" id="globiInput" placeholder="Спроси Globi..." rows="1" onkeydown="globiKey(event)"></textarea>
         <button class="globi-send" id="globiSend" onclick="sendGlobi()">➤</button>
       </div>
+      <div class="globi-file-status" id="globiFileStatus"></div>
+      <div class="globi-hint">📎 Фото, PDF, DOCX и текстовые файлы. Содержимое читается целиком на устройстве; ИИ получает его только при отправке вопроса.</div>
       <div class="globi-hint">Удерживай сообщение, чтобы удалить его</div>
     </div>`;
   loadGlobiHistory();
 }
+/* ==================== ПОЛНОЕ ЧТЕНИЕ ФАЙЛОВ ДЛЯ GLOBI ==================== */
+const globiScriptPromises={};
+function loadGlobiLibrary(src,globalName){
+  if(window[globalName])return Promise.resolve(window[globalName]);
+  if(globiScriptPromises[globalName])return globiScriptPromises[globalName];
+  globiScriptPromises[globalName]=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=src;script.async=true;
+    script.onload=()=>window[globalName]?resolve(window[globalName]):reject(new Error('Библиотека не загрузилась: '+globalName));
+    script.onerror=()=>reject(new Error('Не удалось загрузить библиотеку '+globalName));
+    document.head.appendChild(script);
+  });
+  return globiScriptPromises[globalName];
+}
+async function extractGlobiFile(file){
+  const name=file.name||'Документ';
+  const ext=name.split('.').pop().toLowerCase();
+  if(file.size>25*1024*1024)throw new Error('Файл больше 25 МБ. Раздели его на несколько файлов.');
+  if(/^image\//.test(file.type)||['png','jpg','jpeg','webp','bmp','tif','tiff'].includes(ext)){
+    const Tesseract=await loadGlobiLibrary('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','Tesseract');
+    const result=await Tesseract.recognize(file,'rus+eng',{logger:m=>{
+      const el=document.getElementById('globiFileStatus');
+      if(el&&m.status)el.textContent='Распознавание фото: '+m.status+(m.progress!=null?' '+Math.round(m.progress*100)+'%':'');
+    }});
+    return result.data.text||'';
+  }
+  if(ext==='pdf'){
+    const pdfjs=await loadGlobiLibrary('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');
+    pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise;
+    const pages=[];
+    for(let pageNo=1;pageNo<=pdf.numPages;pageNo++){
+      const page=await pdf.getPage(pageNo);
+      const content=await page.getTextContent();
+      let pageText=content.items.map(x=>x.str||'').join(' ').trim();
+      if(pageText.replace(/\s/g,'').length<20){
+        const viewport=page.getViewport({scale:1.8});
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+        await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+        const Tesseract=await loadGlobiLibrary('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','Tesseract');
+        const ocr=await Tesseract.recognize(canvas,'rus+eng');
+        pageText=ocr.data.text||'';
+        canvas.width=canvas.height=1;
+      }
+      pages.push('--- Страница '+pageNo+' из '+pdf.numPages+' ---\n'+pageText);
+      const el=document.getElementById('globiFileStatus');
+      if(el)el.textContent='Чтение PDF: страница '+pageNo+' из '+pdf.numPages;
+    }
+    return pages.join('\n\n');
+  }
+  if(ext==='docx'){
+    const mammoth=await loadGlobiLibrary('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js','mammoth');
+    const result=await mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
+    return result.value||'';
+  }
+  if(['txt','md','csv','json','xml','html','log'].includes(ext)||file.type.startsWith('text/'))return await file.text();
+  throw new Error('Формат .'+ext+' пока не поддерживается. Используй фото, PDF, DOCX, TXT, MD, CSV, JSON или XML.');
+}
+async function handleGlobiFile(file){
+  if(!file)return;
+  const status=document.getElementById('globiFileStatus');
+  if(status)status.textContent='Читаю файл полностью: '+file.name;
+  try{
+    const extracted=await extractGlobiFile(file);
+    if(!extracted.trim())throw new Error('Не удалось извлечь текст. Проверь качество фото или содержимое файла.');
+    uploadedGlobiContext=extracted;
+    uploadedGlobiFileName=file.name;
+    if(status)status.textContent='✅ Прочитан полностью: '+file.name+' · '+extracted.length.toLocaleString('ru-RU')+' символов. Напиши вопрос и отправь его.';
+    const input=document.getElementById('globiInput');
+    if(input&&!input.value.trim())input.value='Полностью изучи прикреплённый файл и будь готов ответить на вопросы по всему содержимому.';
+  }catch(e){
+    console.error('Globi file extraction:',e);
+    uploadedGlobiContext='';
+    uploadedGlobiFileName='';
+    if(status)status.textContent='⚠️ '+e.message;
+  }
+}
+
 function globiKey(e){
   if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendGlobi();}
 }
@@ -2966,6 +3054,9 @@ function buildContext(userQuestion){
   }
 
   parts.push(`\n👤 Пользователь: ${currentName} (${currentRole}).`);
+  if(uploadedGlobiContext){
+    parts.push(`\n📎 ПОЛНОЕ СОДЕРЖИМОЕ ФАЙЛА «${uploadedGlobiFileName}» (учитывай все страницы и разделы, не сокращай):\n${uploadedGlobiContext}`);
+  }
 
   if(subjects.length){
     const subjNames=subjects.map(s=>{
@@ -3139,7 +3230,7 @@ async function sendGlobi(){
   renderGlobiMessages();
 
   // Типовые запросы отвечаются локально: никаких вызовов ИИ и расхода лимита.
-  const localReply=buildGlobiLocalAnswer(text);
+  const localReply=uploadedGlobiContext?null:buildGlobiLocalAnswer(text);
   if(localReply!==null){
     globiHistory.push({
       role:'globi',
