@@ -3337,7 +3337,7 @@ function buildGlobiLocalAnswer(question){
 
   let reply=null;
   if(/^(какое )?(сегодня )?(число|дата|день|день недели|время)( сейчас)?$/.test(q)||/(какое сегодня число|какая сегодня дата|какой сегодня день|сколько времени)/.test(q)){
-    reply=formatGlobiDate(now)+', '+todayName+'. Сейчас '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0)+' по Москве.';
+    reply=formatGlobiDate(now)+', '+todayName+'. Сейчас '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+' по Москве.';
   }else if(/расписан/.test(q)){
     const targetOffset=asksTomorrow?1:0;
     const date=getGlobiTargetDate(targetOffset);
