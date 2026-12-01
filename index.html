@@ -242,48 +242,57 @@ async function checkVacation(){
 /* ==================== ВХОД → СРАЗУ НА gdz.html ==================== */
 async function handleUserLogin(user){
   try{
-    const ud=await db.collection('users').doc(user.uid).get();
-    if(!ud.exists){
-      showMessage('Документ пользователя не найден',true);
+    let u={};
+    let profileMissing=false;
+    try{
+      const ud=await db.collection('users').doc(user.uid).get();
+      profileMissing=!ud.exists;
+      if(ud.exists)u=ud.data()||{};
+    }catch(profileError){
+      console.warn('Не удалось прочитать профиль на входе в ГДЗ:',profileError);
+      // Global ID уже выполнил проверку аккаунта перед возвратом в сервис.
+      // Не блокируем обычный вход из-за повторного чтения профиля.
+      if(isAdminEntry()){
+        showMessage('Не удалось проверить профиль администратора. Проверьте доступ users/{uid}.',true);
+        return;
+      }
+    }
+
+    if(profileMissing && isAdminEntry()){
+      showMessage('Профиль администратора не найден.',true);
       return;
     }
-    const u=ud.data();
-    let deviceToken = null;
-    try { deviceToken = localStorage.getItem('itglobal_shared_device_token'); } catch {}
-    if(u.accountLocked === true || (deviceToken && (u.revokedDeviceTokens || []).includes(deviceToken))){
+
+    let deviceToken=null;
+    try{deviceToken=localStorage.getItem('itglobal_shared_device_token');}catch{}
+    if(u.accountLocked===true || (deviceToken&&(u.revokedDeviceTokens||[]).includes(deviceToken))){
       await auth.signOut();
       redirectToGlobalId();
       return;
     }
-    const globalId=u.globalId||'';
-    if(!globalId){
-      showMessage('Global ID не найден',true);
-      return;
+
+    const globalId=u.globalId||sessionStorage.getItem('gdz_globalId')||
+      (user.email?user.email.split('@')[0]:'');
+    if(globalId)sessionStorage.setItem('gdz_globalId',globalId);
+
+    if(globalId){
+      db.collection('GDZ').doc('users').collection('users').doc(globalId).set({
+        globalId,
+        displayName:u.displayName||u.nickname||u.fullName||globalId,
+        online:true,
+        lastSeen:firebase.firestore.FieldValue.serverTimestamp()
+      },{merge:true}).catch(function(){});
     }
 
-    // Обновляем онлайн
-    db.collection('GDZ').doc('users').collection('users').doc(globalId).set({
-      globalId:globalId,
-      displayName:u.displayName||u.nickname||u.fullName||globalId,
-      online:true,
-      lastSeen:firebase.firestore.FieldValue.serverTimestamp()
-    },{merge:true}).catch(function(){});
-
-    // Сохраняем в sessionStorage
-    sessionStorage.setItem('gdz_globalId',globalId);
-
-    // Административный вход разрешён даже во время каникул.
     if(isAdminEntry()){
       window.location.replace('admin.html');
       return;
     }
 
-    // → СРАЗУ В ГДЗ
     window.location.replace('gdz.html');
-
   }catch(e){
     console.error(e);
-    showMessage('Ошибка: '+e.message,true);
+    showMessage('Ошибка входа: '+(e.message||'повторите попытку'),true);
   }
 }
 
@@ -313,11 +322,14 @@ db.collection('GDZ').doc('file').onSnapshot({includeMetadataChanges:true},functi
 },function(e){console.warn('Не удалось отслеживать режим каникул:',e);});
 
 /* ==================== АВТОВХОД ==================== */
+// Не ждём Firestore перед восстановлением Firebase-сессии:
+// проверка каникул работает параллельно и сама перенаправит пользователя.
+checkVacation();
+let authStateReceived=false;
 auth.onAuthStateChanged(async function(user){
-  if(authResolved)return;
-  if(await checkVacation())return;
+  if(authStateReceived)return;
+  authStateReceived=true;
   authResolved=true;
-
   hideLoading();
 
   if(user){
@@ -326,24 +338,22 @@ auth.onAuthStateChanged(async function(user){
       redirectToGlobalId();
       return;
     }
-    // Центральная сессия Global ID уже есть — открываем ГДЗ.
     await handleUserLogin(user);
     return;
   }
 
-  // Сессии нет — показываем вход
   document.getElementById('loginScreen').classList.remove('hidden');
 });
 
-// Страховка
-setTimeout(async function(){
-  if(!authResolved){
-    if(await checkVacation())return;
-    authResolved=true;
-    hideLoading();
-    document.getElementById('loginScreen').classList.remove('hidden');
-  }
-},3000);
+// Показываем понятную ошибку, если Firebase Auth вообще не ответил.
+// Таймер больше не конкурирует с восстановлением сессии.
+setTimeout(function(){
+  if(authStateReceived)return;
+  hideLoading();
+  const screen=document.getElementById('loginScreen');
+  if(screen)screen.classList.remove('hidden');
+  showMessage('Не удалось восстановить сессию. Проверьте соединение и попробуйте войти через Global ID.',true);
+},8000);
 </script>
 </body>
 </html>
