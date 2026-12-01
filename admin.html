@@ -512,21 +512,49 @@ async function checkAccess(){
   return new Promise((resolve)=>{
     const unsub=auth.onAuthStateChanged(async(user)=>{
       unsub();
-      if(!user){window.location.replace('index.html');resolve(false);return;}
+      if(!user){
+        window.location.replace('index.html?admin=1');
+        resolve(false);
+        return;
+      }
       currentUser=user;
       try{
         const userDoc=await db.collection('users').doc(user.uid).get();
-        if(!userDoc.exists){window.location.replace('index.html');resolve(false);return;}
-        currentGlobalId=userDoc.data().globalId||'';
-        if(!currentGlobalId){window.location.replace('index.html');resolve(false);return;}
-        const gdzDoc=await db.collection('GDZ').doc('users').collection('users').doc(currentGlobalId).get();
-        const role=gdzDoc.exists?(gdzDoc.data().role||'user'):'user';
-        if(role!=='admin'){window.location.replace('gdz.html');resolve(false);return;}
-        sessionStorage.setItem('gdz_globalId',currentGlobalId);
+        if(!userDoc.exists)throw new Error('Профиль Global ID не найден.');
+        const userData=userDoc.data()||{};
+        currentGlobalId=userData.globalId||'';
+
+        // Общая роль администратора Global ID имеет приоритет:
+        // такой администратор не зависит от отдельной роли в ГДЗ.
+        let role=userData.role||'user';
+        if(role!=='admin'){
+          if(!currentGlobalId)throw new Error('В профиле не найден Global ID.');
+          const gdzDoc=await db.collection('GDZ').doc('users')
+            .collection('users').doc(currentGlobalId).get();
+          role=gdzDoc.exists?(gdzDoc.data().role||'user'):'user';
+        }
+
+        if(role!=='admin'){
+          window.location.replace('gdz.html');
+          resolve(false);
+          return;
+        }
+
+        if(currentGlobalId)sessionStorage.setItem('gdz_globalId',currentGlobalId);
+        sessionStorage.setItem('gdz_admin_entry','1');
         resolve(true);
       }catch(e){
-        console.error(e);
-        window.location.replace('index.html');
+        console.error('Ошибка проверки доступа к админ-панели:',e);
+        const screen=document.getElementById('loadingScreen');
+        if(screen){
+          screen.innerHTML=`
+            <div style="max-width:440px;padding:28px;text-align:center;border:1px solid rgba(52,211,153,.22);border-radius:22px;background:rgba(10,26,17,.92);color:#f0fdf4">
+              <div style="font-size:2rem;margin-bottom:12px">⚠️</div>
+              <div style="font-weight:800;font-size:1.05rem;margin-bottom:8px">Не удалось проверить доступ</div>
+              <div style="color:#94a3b8;font-size:.86rem;line-height:1.6;margin-bottom:18px">${String(e.message||e).replace(/[<>&"]/g,'')}</div>
+              <a href="index.html?admin=1" style="color:#34d399;text-decoration:none;font-weight:700">Вернуться ко входу администратора</a>
+            </div>`;
+        }
         resolve(false);
       }
     });
