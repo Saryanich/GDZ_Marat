@@ -1108,6 +1108,54 @@ body.theme-white .schedule-day,body.theme-white .chat-message{
   }
 }
 
+
+/* ===== SMALL SCREEN / iPHONE SAFE LAYOUT ===== */
+html{min-width:0;width:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{min-width:0;width:100%;overflow-x:hidden}
+.main,.section,.section.active,#globiContent{min-width:0;max-width:100%}
+@media(max-width:600px){
+  .main{padding:calc(12px + env(safe-area-inset-top)) 12px calc(88px + env(safe-area-inset-bottom))}
+  .section-title{font-size:clamp(1.12rem,5vw,1.4rem);gap:8px;flex-wrap:wrap}
+  .card{min-width:0;padding:14px;border-radius:18px}
+  .grid-subjects{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .subject-card{min-width:0;padding:12px 8px;overflow-wrap:anywhere}
+  .subject-name,.card-title{overflow-wrap:anywhere}
+  .mobile-header{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  .mobile-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .globi-header{gap:9px;margin-bottom:10px}
+  .globi-avatar{width:38px;height:38px;flex:0 0 38px;font-size:1.25rem}
+  .globi-info h3{font-size:1rem}
+  .globi-info p{font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .globi-clear-btn{padding:8px 10px;font-size:.7rem}
+  .quick-actions{gap:6px;margin-bottom:10px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px;scrollbar-width:none}
+  .quick-actions::-webkit-scrollbar{display:none}
+  .quick-action{flex:0 0 auto;padding:8px 11px;font-size:.72rem}
+  .globi-wrap{height:calc(100vh - 345px);min-height:250px;max-height:620px;gap:0}
+  .globi-chat{min-height:0;padding:12px;margin-bottom:10px;border-radius:17px}
+  .msg{max-width:92%;font-size:.88rem;padding:10px 12px;line-height:1.48}
+  .globi-input-bar{gap:7px;align-items:flex-end}
+  .globi-file-btn,.globi-send{width:44px;height:44px;flex:0 0 44px}
+  .globi-input{min-width:0;min-height:44px;max-height:100px;padding:11px 12px;font-size:16px;border-radius:17px}
+  .globi-file-status{font-size:.72rem;max-height:52px;overflow:auto}
+  .bottom-nav,.mobile-bottom-nav{padding-bottom:env(safe-area-inset-bottom)}
+  img,video,canvas,iframe{max-width:100%}
+}
+@supports(height:100dvh){
+  @media(max-width:600px){
+    .globi-wrap{height:calc(100dvh - 345px)}
+  }
+}
+@media(max-width:390px){
+  .main{padding-left:10px;padding-right:10px}
+  .section-title{font-size:1.12rem}
+  .quick-action{font-size:.68rem;padding:7px 9px}
+  .globi-clear-btn{font-size:.66rem;padding:7px 8px}
+  .globi-wrap{height:calc(100vh - 330px);min-height:230px}
+}
+@supports(height:100dvh){
+  @media(max-width:390px){.globi-wrap{height:calc(100dvh - 330px)}}
+}
+
 </style>
     <link rel="stylesheet" href="/Global-ID/it-global-design.css?v=1">
 </head>
@@ -2912,9 +2960,7 @@ function renderGlobi(){
         <textarea class="globi-input" id="globiInput" placeholder="Спроси Globi..." rows="1" onkeydown="globiKey(event)"></textarea>
         <button class="globi-send" id="globiSend" onclick="sendGlobi()">➤</button>
       </div>
-      <div class="globi-file-status" id="globiFileStatus"></div>
-      <div class="globi-hint">📎 Фото, PDF, DOCX и текстовые файлы. Содержимое читается целиком на устройстве; ИИ получает его только при отправке вопроса.</div>
-      <div class="globi-hint">Обычные диалоги не сохраняются. Globi запоминает только ответы и примеры, которые ты оценил кнопкой 👍.</div>
+      <div class="globi-file-status" id="globiFileStatus" aria-live="polite"></div>
     </div>`;
   loadGlobiHistory();
 }
