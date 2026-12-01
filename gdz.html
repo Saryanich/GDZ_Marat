@@ -3132,8 +3132,13 @@ async function rateGlobiAnswer(idx,vote){
   if(!saved){toast('Не удалось сохранить оценку. Проверьте подключение.',true);return;}
   message.feedbackDone=vote;
   if(vote==='up'){
+    // 👍 stores a personal confirmed revision; only an administrator can
+    // approve a candidate for reuse by the whole class.
+    const remembered=await saveGlobiRevision(message.questionId,message.question,message.text);
     if(message.hadAttachment)await saveGlobiClassExample(message.questionId,message);
-    toast('👍 Вариант запомнен. Повторный такой вопрос не потребует Gemini.');
+    toast(remembered
+      ?'👍 Globi запомнил этот вариант для тебя. Для всего класса он появится после проверки администратором.'
+      :'👍 Оценка сохранена, но личную копию ответа записать не удалось.');
   }else{
     globiPendingCorrection={questionId:message.questionId,question:message.question,answer:message.text};
     globiHistory.push({role:'globi',text:'Покажи, как правильно: отправь фото классной работы или напиши, что именно нужно изменить. Я переделаю ответ с учётом примера.',time:'сейчас',noFeedback:true});
