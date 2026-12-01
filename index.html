@@ -224,7 +224,11 @@ function redirectToVacation(){
   sessionStorage.setItem('vacation_back','index.html');
   window.location.replace('vacation.html?v=20261125');
 }
+function isAdminEntry(){
+  return new URLSearchParams(window.location.search).get('admin') === '1';
+}
 async function checkVacation(){
+  if(isAdminEntry())return false;
   try{
     const doc=await db.collection('GDZ').doc('file').get({source:'server'});
     if(!doc.exists)return false;
@@ -268,6 +272,12 @@ async function handleUserLogin(user){
     // Сохраняем в sessionStorage
     sessionStorage.setItem('gdz_globalId',globalId);
 
+    // Административный вход разрешён даже во время каникул.
+    if(isAdminEntry()){
+      window.location.replace('admin.html');
+      return;
+    }
+
     // → СРАЗУ В ГДЗ
     window.location.replace('gdz.html');
 
@@ -297,7 +307,7 @@ window.loginAsGuest=function(){
 
 /* Мгновенно реагируем на включение каникул без обновления страницы. */
 db.collection('GDZ').doc('file').onSnapshot({includeMetadataChanges:true},function(doc){
-  if(doc.metadata.fromCache)return;
+  if(isAdminEntry() || doc.metadata.fromCache)return;
   const d=doc.exists?doc.data():{};
   if(d.vacation==='on' || d.barrier==='on')redirectToVacation();
 },function(e){console.warn('Не удалось отслеживать режим каникул:',e);});
