@@ -222,7 +222,7 @@ function redirectToVacation(){
   if(vacationRedirecting || location.pathname.endsWith('/vacation.html'))return;
   vacationRedirecting=true;
   sessionStorage.setItem('vacation_back','index.html');
-  window.location.replace('vacation.html?v=20261125');
+  window.location.replace('vacation.html?v=20261201');
 }
 function isAdminEntry(){
   return new URLSearchParams(window.location.search).get('admin') === '1';
