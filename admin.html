@@ -256,7 +256,8 @@ textarea{resize:vertical;min-height:90px;line-height:1.5}
             <label>Статус</label>
             <select id="globiLearningStatus" onchange="renderGlobiLearning()">
               <option value="all">Все статусы</option>
-              <option value="candidate">Ожидают проверки</option>
+              <option value="candidate">Черновики ответов</option>
+              <option value="pending">Примеры на проверке</option>
               <option value="approved">Подтверждённые</option>
               <option value="rejected">Отклонённые</option>
             </select>
@@ -591,7 +592,7 @@ function renderGlobiLearning(){
   target.innerHTML=items.map(item=>{
     const title=item.kind==='example'?'📐 Пример оформления':'💡 Ответ Globi';
     const body=item.kind==='example'?item.formatRule:item.answer;
-    const statusLabel={candidate:'Ожидает проверки',approved:'Подтверждено',rejected:'Отклонено'}[item.status||'candidate']||item.status||'Ожидает проверки';
+    const statusLabel={candidate:'Черновик ответа',pending:'Пример на проверке',approved:'Подтверждено',rejected:'Отклонено'}[item.status||'candidate']||item.status||'Ожидает проверки';
     const safeId=String(item.id).replace(/[^a-zA-Z0-9_-]/g,'');
     return `<div class="list-item">
       <div class="list-item-head">
