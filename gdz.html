@@ -1044,6 +1044,70 @@ body.theme-pink .drawer{background:rgba(26,8,18,0.98)}
     transition-duration:.01ms!important;
   }
 }
+
+/* ===== LIQUID GLASS UI — GDZ ===== */
+:root{
+  --glass-surface:rgba(222,246,233,.075);
+  --glass-surface-strong:rgba(222,246,233,.115);
+  --glass-stroke:rgba(222,246,233,.16);
+  --glass-highlight:rgba(255,255,255,.22);
+}
+.card,.subject-card,.schedule-day,.chat-message,.modal-content,
+.settings-panel,.group-modal,.message-action-bar{
+  background-color:var(--glass-surface);
+  border-color:var(--glass-stroke);
+  -webkit-backdrop-filter:blur(22px) saturate(145%);
+  backdrop-filter:blur(22px) saturate(145%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.075),0 12px 34px rgba(0,0,0,.13);
+}
+.card::before,.subject-card::after{
+  background:linear-gradient(110deg,transparent 12%,rgba(255,255,255,.09) 48%,transparent 84%);
+}
+.mobile-header,.sidebar,.drawer,.bottom-nav,.mobile-bottom-nav{
+  -webkit-backdrop-filter:blur(26px) saturate(150%);
+  backdrop-filter:blur(26px) saturate(150%);
+  border-color:var(--glass-stroke);
+  box-shadow:0 12px 38px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.07);
+}
+.burger-btn,.mobile-settings-btn,.sidebar-nav-btn,.drawer-nav-btn,
+.sidebar-settings-btn,.sidebar-logout-btn,.mobile-chip,
+.btn-global,.quick-action,.msg-action-btn,.globi-clear-btn,
+.group-modal-save,.group-modal-cancel,.break-btn{
+  -webkit-backdrop-filter:blur(16px) saturate(140%);
+  backdrop-filter:blur(16px) saturate(140%);
+  border-color:var(--glass-stroke);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07);
+}
+.burger-btn,.mobile-settings-btn{
+  background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.025));
+}
+.sidebar-nav-btn:not(.active):hover,.drawer-nav-btn:not(.active):hover{
+  background:linear-gradient(120deg,rgba(255,255,255,.10),rgba(255,255,255,.035));
+}
+.card:hover,.subject-card:hover{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.11),0 20px 46px rgba(0,0,0,.20);
+}
+body.theme-white{
+  --glass-surface:rgba(255,255,255,.62);
+  --glass-surface-strong:rgba(255,255,255,.78);
+  --glass-stroke:rgba(15,23,42,.10);
+  --glass-highlight:rgba(255,255,255,.8);
+}
+body.theme-white .card,body.theme-white .subject-card,
+body.theme-white .schedule-day,body.theme-white .chat-message{
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 12px 30px rgba(15,23,42,.07);
+}
+@supports not ((backdrop-filter:blur(2px)) or (-webkit-backdrop-filter:blur(2px))){
+  .card,.subject-card,.schedule-day,.chat-message,.modal-content{
+    background:rgba(10,26,17,.96);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .card,.subject-card,.sidebar-nav-btn,.drawer-nav-btn,.burger-btn,.mobile-settings-btn{
+    transition:none!important;
+  }
+}
+
 </style>
     <link rel="stylesheet" href="/Global-ID/it-global-design.css?v=1">
 </head>
