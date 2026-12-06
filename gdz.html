@@ -652,15 +652,15 @@ body.theme-pink .drawer{background:rgba(26,8,18,0.98)}
   font-size:.72rem;padding:2px 10px;border-radius:999px;margin-left:auto;font-weight:700}
 
 /* ===== GLOBI ===== */
-.globi-wrap{display:flex;flex-direction:column;height:calc(100vh - 240px);min-height:400px}
-.globi-chat{flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;
+.globi-wrap{display:flex;flex-direction:column;height:calc(100dvh - 190px);min-height:300px;max-height:900px}
+.globi-chat{flex:1;min-height:0;overflow-y:auto;padding:.75rem;display:flex;flex-direction:column;
   gap:.75rem;background:var(--card);border:1px solid var(--border);
   border-radius:var(--radius);margin-bottom:1rem;scroll-behavior:smooth;
   user-select:none;-webkit-user-select:none}
 .globi-chat::-webkit-scrollbar{width:6px}
 .globi-chat::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
 .globi-chat::-webkit-scrollbar-thumb:hover{background:var(--border-hover)}
-.msg{max-width:82%;padding:.85rem 1.1rem;border-radius:20px;font-size:.92rem;
+.msg{max-width:86%;padding:.65rem .85rem;border-radius:18px;font-size:.88rem;
   line-height:1.55;word-wrap:break-word;white-space:pre-wrap;
   animation:msgIn .4s var(--ease);position:relative;user-select:none;
   -webkit-user-select:none;transition:opacity .3s}
@@ -674,7 +674,7 @@ body.theme-pink .drawer{background:rgba(26,8,18,0.98)}
 .msg-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:.7rem;padding-top:.7rem;
   border-top:1px solid var(--border)}
 .globi-feedback{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px solid var(--border)}
-.globi-feedback button{border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.045);color:var(--text);padding:7px 12px;font-family:inherit;font-weight:600;font-size:.78rem;cursor:pointer}
+.globi-feedback button{border:1px solid var(--border);border-radius:999px;background:rgba(255,255,255,.045);color:var(--text);padding:5px 9px;font-family:inherit;font-weight:600;font-size:.74rem;cursor:pointer}
 .globi-feedback button:hover{border-color:var(--accent-bright);background:rgba(52,211,153,.12)}
 .globi-feedback-state{font-size:.72rem;color:var(--text-2);margin-top:7px}
 .globi-source-note{font-size:.7rem;color:var(--text-3);margin-top:7px}
@@ -691,18 +691,18 @@ body.theme-pink .drawer{background:rgba(26,8,18,0.98)}
 .typing span:nth-child(2){animation-delay:.15s}
 .typing span:nth-child(3){animation-delay:.3s}
 @keyframes typingBounce{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}
-.globi-file-btn{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);font-size:1.2rem;cursor:pointer}
+.globi-file-btn{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);font-size:1.2rem;cursor:pointer}
 .globi-file-btn input{display:none}
 .globi-file-status{font-size:.75rem;color:var(--text-2);min-height:0;margin-top:5px;white-space:pre-wrap;overflow-wrap:anywhere}
 .globi-file-status:empty{display:none}
 .globi-input-bar{display:flex;gap:8px;align-items:flex-end}
-.globi-input{flex:1;padding:.9rem 1.1rem;background:var(--card);
+.globi-input{flex:1;padding:.7rem .85rem;background:var(--card);
   border:1px solid var(--border);border-radius:22px;color:var(--text);
   font-size:.95rem;font-family:inherit;outline:none;resize:none;
-  max-height:120px;min-height:48px;line-height:1.4;transition:all .3s var(--ease-soft)}
+  max-height:100px;min-height:40px;line-height:1.35;transition:all .3s var(--ease-soft)}
 .globi-input:focus{border-color:var(--accent-bright);
   box-shadow:0 0 0 4px var(--accent-glow);transform:translateY(-1px)}
-.globi-send{width:48px;height:48px;border-radius:50%;
+.globi-send{width:40px;height:40px;border-radius:50%;
   background:linear-gradient(135deg,var(--accent),#059669);border:none;color:#fff;
   font-size:1.2rem;cursor:pointer;flex-shrink:0;display:flex;
   align-items:center;justify-content:center;font-family:inherit;
@@ -711,9 +711,9 @@ body.theme-pink .drawer{background:rgba(26,8,18,0.98)}
   box-shadow:0 12px 26px -4px rgba(16,185,129,0.7)}
 .globi-send:active:not(:disabled){transform:translateY(-1px) scale(1.02)}
 .globi-send:disabled{opacity:.4;cursor:not-allowed}
-.globi-header{display:flex;align-items:center;gap:.75rem;margin-bottom:1rem;
+.globi-header{display:flex;align-items:center;gap:.6rem;margin-bottom:.65rem;
   animation:fadeInUp .5s var(--ease) both}
-.globi-avatar{width:44px;height:44px;border-radius:50%;
+.globi-avatar{width:38px;height:38px;border-radius:50%;
   background:linear-gradient(135deg,#10b981,#059669);display:flex;
   align-items:center;justify-content:center;font-size:1.5rem;
   box-shadow:0 0 20px var(--accent-glow);animation:avatarPulse 3s ease-in-out infinite}
@@ -724,15 +724,15 @@ body.theme-pink .drawer{background:rgba(26,8,18,0.98)}
 .globi-info p::before{content:'';width:6px;height:6px;border-radius:50%;
   background:#34d399;box-shadow:0 0 8px #34d399;animation:onlinePulse 1.5s ease-in-out infinite}
 @keyframes onlinePulse{0%,100%{opacity:1}50%{opacity:.4}}
-.globi-clear-btn{padding:.5rem .9rem;border-radius:999px;
+.globi-clear-btn{padding:.38rem .65rem;border-radius:999px;
   background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.35);
   color:#f87171;font-size:.78rem;font-weight:600;cursor:pointer;
   font-family:inherit;transition:all .25s var(--ease-soft);flex-shrink:0}
 .globi-clear-btn:hover{background:rgba(239,68,68,0.22);transform:translateY(-1px)}
 .globi-hint{font-size:.72rem;color:var(--text-3);text-align:center;padding:.4rem 0;opacity:.7}
-.quick-actions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:.85rem;
+.quick-actions{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:.55rem;
   animation:fadeInUp .5s var(--ease) .1s both}
-.quick-action{padding:.5rem 1rem;border-radius:999px;
+.quick-action{padding:.38rem .72rem;border-radius:999px;
   background:rgba(255,255,255,0.05);border:1px solid var(--border);
   color:var(--text-2);font-size:.78rem;font-weight:600;cursor:pointer;
   font-family:inherit;transition:all .3s var(--ease-soft)}
@@ -1156,6 +1156,34 @@ body{min-width:0;width:100%;overflow-x:hidden}
   @media(max-width:390px){.globi-wrap{height:calc(100dvh - 330px)}}
 }
 
+@media(max-width:600px){
+  .main{padding:.8rem .65rem calc(1.5rem + env(safe-area-inset-bottom))}
+  .section-title{font-size:1.2rem;margin-bottom:.75rem}
+  .page-hint{font-size:.8rem;margin-bottom:.75rem}
+  .globi-wrap{height:calc(100dvh - 150px);min-height:260px;max-height:none}
+  .globi-chat{padding:.55rem;border-radius:16px;margin-bottom:.55rem;gap:.45rem}
+  .globi-header{margin-bottom:.5rem;gap:.5rem}
+  .globi-avatar{width:34px;height:34px;font-size:1.15rem}
+  .globi-info h3{font-size:.94rem}
+  .globi-info p{font-size:.68rem}
+  .globi-clear-btn{font-size:.68rem;padding:.32rem .55rem}
+  .msg{max-width:94%;font-size:.84rem;line-height:1.45;padding:.58rem .72rem;border-radius:15px}
+  .msg-actions{margin-top:.45rem;padding-top:.45rem;gap:4px}
+  .msg-action-btn{font-size:.7rem;padding:.34rem .58rem}
+  .globi-feedback{margin-top:7px;padding-top:6px;gap:5px}
+  .globi-feedback button{font-size:.7rem;padding:4px 8px}
+  .globi-input-bar{gap:5px}
+  .globi-file-btn,.globi-send{width:36px;height:36px;font-size:1rem}
+  .globi-input{min-height:36px;max-height:84px;padding:.55rem .7rem;font-size:.88rem;border-radius:16px}
+  .quick-actions{gap:4px;margin-bottom:.4rem}
+  .quick-action{font-size:.69rem;padding:.32rem .58rem}
+  .globi-file-status{font-size:.66rem;margin-top:3px}
+  .globi-hint{display:none}
+}
+@media(min-width:601px) and (max-height:700px){
+  .globi-wrap{height:calc(100dvh - 155px);min-height:260px}
+  .main{padding-top:.85rem}
+}
 </style>
     <link rel="stylesheet" href="/Global-ID/it-global-design.css?v=1">
 </head>
@@ -3214,7 +3242,7 @@ function renderGlobiMessages(){
     const actions=m.actions&&m.actions.length
       ?`<div class="msg-actions">${m.actions.map(a=>`<button class="msg-action-btn" onclick="${a.onclick}">${a.icon} ${a.label}</button>`).join('')}</div>`
       :'';
-    const feedback=m.role==='globi'&&m.questionId&&!m.noFeedback
+    const feedback=m.role==='globi'&&m.isTask===true&&m.questionId&&!m.noFeedback
       ?(m.feedbackDone
         ?`<div class="globi-feedback-state">${m.feedbackDone==='up'?'👍 Вариант сохранён':'👎 Отмечено: требуется исправление'}</div>`
         :`<div class="globi-feedback"><button onclick="rateGlobiAnswer(${idx},'up')">👍 Запомнить</button><button onclick="rateGlobiAnswer(${idx},'down')">👎 Исправить</button></div>`)
@@ -3484,6 +3512,34 @@ function buildGlobiLocalAnswer(question){
   return reply;
 }
 
+function buildGlobiCasualReply(question){
+  const q=normName(question).replace(/[!?.,]+$/g,'').trim();
+  const variants={
+    hello:['Привет! 👋 Чем помочь?','Привет-привет! Что будем делать?','Здорово! Что нужно?'],
+    how:['Всё хорошо, спасибо! А у тебя? 🙂','Отлично! Готов помочь с уроками.','Всё спокойно! Чем займёмся?'],
+    thanks:['Пожалуйста! 😊','Всегда рад помочь!','Обращайся!'],
+    bye:['Пока! Удачи! 👋','До встречи!','Хорошего дня!'],
+    yes:['Хорошо 🙂','Договорились!','Окей!'],
+    no:['Понял. Если что — я рядом.','Хорошо, без проблем.','Ладно 🙂']
+  };
+  let key=null;
+  if(/^(привет|здравствуй|здравствуйте|хай|хелло|доброе утро|добрый день|добрый вечер|ку)$/.test(q))key='hello';
+  else if(/^(как дела|как ты|как поживаешь|что нового)$/.test(q))key='how';
+  else if(/^(спасибо|спс|благодарю|пасиб)$/.test(q))key='thanks';
+  else if(/^(пока|до свидания|до встречи|спокойной ночи)$/.test(q))key='bye';
+  else if(/^(да|ага|ок|окей|хорошо|ладно|понял|понятно)$/.test(q))key='yes';
+  else if(/^(нет|неа|не надо)$/.test(q))key='no';
+  if(!key)return null;
+  const list=variants[key];
+  return list[Math.floor(Math.random()*list.length)];
+}
+
+function isGlobiTaskQuestion(question,hasAttachment){
+  if(hasAttachment)return true;
+  const q=normName(question);
+  return /(реши|решить|вычисли|вычислить|найди значение|найти значение|упражнен|номер задания|задач[ауы]|пример[аы]?|уравнен|докажи|доказать|составь|выполни|ответь на вопросы|переведи|разбери|сделай|напиши сочин|изложен|морфологическ|синтаксическ|разбор слова|поставь знаки|расставь|определи|объясни правило)/.test(q);
+}
+
 function buildActions(reply){
   const actions=[];
   const lower=reply.toLowerCase();
@@ -3511,12 +3567,18 @@ async function sendGlobi(){
   renderGlobiMessages();
 
   const questionForAnswer=correction?correction.question:text;
-  const questionId=correction&&correction.questionId
-    ?correction.questionId
-    :await getGlobiQuestionId(text,uploadedGlobiContext);
+  const isTask=correction?true:isGlobiTaskQuestion(text,!!uploadedGlobiContext);
+  let questionId=correction&&correction.questionId?correction.questionId:null;
 
   try{
     if(!correction){
+      const casualReply=buildGlobiCasualReply(text);
+      if(casualReply!==null){
+        globiHistory.push({role:'globi',text:casualReply,question:text,source:'local',noFeedback:true,
+          time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})});
+        renderGlobiMessages();
+        return;
+      }
       const localReply=buildGlobiLocalAnswer(text);
       if(localReply!==null){
         globiHistory.push({
@@ -3528,11 +3590,12 @@ async function sendGlobi(){
         return;
       }
 
+      questionId=await getGlobiQuestionId(text,uploadedGlobiContext);
       const cached=await findGlobiSavedAnswer(questionId);
       if(cached&&cached.answer){
         globiHistory.push({
           role:'globi',text:cached.answer,question:text,questionId,
-          source:cached.source||'cached',hadAttachment:!!uploadedGlobiContext,
+          source:cached.source||'cached',hadAttachment:!!uploadedGlobiContext,isTask,
           time:new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}),
           actions:buildActions(cached.answer)
         });
@@ -3549,8 +3612,9 @@ async function sendGlobi(){
     chat.appendChild(typing);
     chat.scrollTop=chat.scrollHeight;
 
+    if(!questionId)questionId=await getGlobiQuestionId(questionForAnswer,uploadedGlobiContext);
     await loadGlobiClassExamples();
-    let fullPrompt=buildContext(text);
+    let fullPrompt=buildContext(text)+'\n\nСТИЛЬ ОТВЕТА: отвечай коротко и по делу, без длинного вступления, повторения вопроса и лишних комментариев. Обычно 1–5 предложений. Для упражнения или задачи покажи только необходимое решение и итоговый ответ.';
     if(correction){
       fullPrompt+='\n\nПЕРЕДЕЛКА ПО ОЦЕНКЕ УЧЕНИКА:\nПредыдущий вариант: '+correction.answer+
         '\nИсходный вопрос: '+correction.question+
@@ -3597,6 +3661,7 @@ async function sendGlobi(){
     globiHistory.push({
       role:'globi',text:reply,question:questionForAnswer,questionId,
       source,
+      isTask,
       hadAttachment:!!uploadedGlobiContext,
       subject:getGlobiSubjectForQuestion(questionForAnswer),
       topic:getGlobiTopicForQuestion(questionForAnswer),
