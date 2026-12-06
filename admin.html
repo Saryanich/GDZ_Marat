@@ -418,6 +418,19 @@ textarea{resize:vertical;min-height:90px;line-height:1.5}
           </div>
         </div>
       </div>
+
+      <div class="section">
+        <div class="section-title">🎄 Новогодняя тема</div>
+        <div class="barrier-box off" id="newYearThemeBox">
+          <div class="barrier-status off" id="newYearThemeStatus">
+            <span>❄️</span><span>Новогодняя тема выключена</span>
+          </div>
+          <div class="hint">Добавляет лёгкий снегопад и праздничные детали в пользовательский интерфейс. Тема подключена отдельным файлом и не меняет основную структуру сайта.</div>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-success" id="newYearThemeToggle" onclick="toggleNewYearTheme()">🎄 Включить новогоднюю тему</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -1364,6 +1377,7 @@ async function loadControl(){
   await loadTestEditor();
   await loadSuspicious();
   await loadBarrierStatus();
+  await loadNewYearThemeStatus();
 }
 async function loadTestEditor(){
   const doc=await db.collection('GDZ').doc('file').get();
@@ -1442,6 +1456,42 @@ async function loadBarrierStatus(){
     box.className='barrier-box off';
     status.className='barrier-status off';
     status.innerHTML=`<span>✅</span><span>Сайт работает в обычном режиме</span>`;
+  }
+}
+async function loadNewYearThemeStatus(){
+  const doc=await db.collection('GDZ').doc('file').get();
+  const data=doc.exists?doc.data():{};
+  const enabled=data.newYearTheme==='on'||data.newYearTheme===true;
+  const box=document.getElementById('newYearThemeBox');
+  const status=document.getElementById('newYearThemeStatus');
+  const btn=document.getElementById('newYearThemeToggle');
+  if(!box||!status||!btn)return;
+  box.className='barrier-box '+(enabled?'on':'off');
+  status.className='barrier-status '+(enabled?'on':'off');
+  status.innerHTML=enabled
+    ? '<span>🎄</span><span>НОВОГОДНЯЯ ТЕМА ВКЛЮЧЕНА</span>'
+    : '<span>❄️</span><span>Новогодняя тема выключена</span>';
+  btn.textContent=enabled?'🎄 Выключить новогоднюю тему':'🎄 Включить новогоднюю тему';
+  btn.className='btn '+(enabled?'btn-danger':'btn-success');
+}
+async function toggleNewYearTheme(){
+  const btn=document.getElementById('newYearThemeToggle');
+  if(btn){btn.disabled=true;btn.textContent='⏳ Сохранение...';}
+  try{
+    const ref=db.collection('GDZ').doc('file');
+    const doc=await ref.get();
+    const data=doc.exists?doc.data():{};
+    const enabled=!(data.newYearTheme==='on'||data.newYearTheme===true);
+    await ref.set({
+      newYearTheme:enabled?'on':'off',
+      newYearThemeUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    },{merge:true});
+    await loadNewYearThemeStatus();
+    toast(enabled?'🎄 Новогодняя тема включена для пользователей':'Новогодняя тема выключена');
+  }catch(e){
+    toast('Не удалось изменить тему: '+e.message,true);
+  }finally{
+    if(btn)btn.disabled=false;
   }
 }
 async function toggleVacation(){
