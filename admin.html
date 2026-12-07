@@ -10,7 +10,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.11.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.11.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.11.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.11.0/firebase-storage-compat.js"></script>
 <style>
 :root{--bg-deep:#050e08;--bg-card:rgba(10,26,17,0.85);--bg-input:rgba(3,12,7,0.7);
   --accent-green:#10b981;--accent-bright:#34d399;--accent-glow:rgba(52,211,153,0.25);
@@ -120,7 +119,6 @@ textarea{resize:vertical;min-height:90px;line-height:1.5}
       </div>
       <div class="tabs">
         <button class="tab-btn active" data-tab="answers" onclick="switchTab('answers')">📝 Ответы</button>
-        <button class="tab-btn" data-tab="bank" onclick="switchTab('bank')">📚 Банк заданий</button>
         <button class="tab-btn" data-tab="moderation" onclick="switchTab('moderation')">🛡️ Модерация <span class="count-badge hidden" id="moderationCount">0</span></button>
         <button class="tab-btn" data-tab="globi" onclick="switchTab('globi')">🤖 База Globi</button>
         <button class="tab-btn" data-tab="staff" onclick="switchTab('staff')">👥 Сотрудники</button>
@@ -227,127 +225,6 @@ textarea{resize:vertical;min-height:90px;line-height:1.5}
           <button class="btn btn-ghost hidden" id="testAnswerCancelBtn" onclick="cancelTestAnswerEdit()">Отмена</button>
         </div>
         <div style="margin-top:1.25rem;" id="testAnswersList"></div>
-      </div>
-    </div>
-
-    <!-- ============ БАНК ЗАДАНИЙ ============ -->
-    <div class="panel" id="panel-bank">
-      <div class="section">
-        <div class="section-title">📚 Банк заданий — импорт страницы целиком</div>
-        <div class="hint" style="margin-bottom:1rem;">Загрузи сохранённую HTML-страницу, TXT/CSV-файл, вставь текст или попробуй открыть страницу по ссылке. Система разобьёт материал на номера и подготовит черновики. Внешние сайты могут запрещать автоматическое чтение из браузера.</div>
-
-        <div class="grid-2">
-          <div class="field">
-            <label>Предмет</label>
-            <select id="bankSubject"></select>
-          </div>
-          <div class="field">
-            <label>Класс</label>
-            <input id="bankGrade" type="text" placeholder="6">
-          </div>
-        </div>
-        <div class="grid-2">
-          <div class="field">
-            <label>Учебник</label>
-            <input id="bankTextbook" type="text" placeholder="Название учебника">
-          </div>
-          <div class="field">
-            <label>Автор</label>
-            <input id="bankAuthor" type="text" placeholder="Автор учебника">
-          </div>
-        </div>
-        <div class="grid-2">
-          <div class="field">
-            <label>Часть / издание</label>
-            <input id="bankPart" type="text" placeholder="Часть 1, издание 2024">
-          </div>
-          <div class="field">
-            <label>Страница</label>
-            <input id="bankPage" type="text" placeholder="124">
-          </div>
-        </div>
-
-        <div class="field">
-          <label>Импорт страницы по ссылке</label>
-          <div class="grid-2">
-            <input id="bankImportUrl" type="url" placeholder="https://...">
-            <button class="btn btn-primary" type="button" onclick="importBankUrl()">Загрузить страницу</button>
-          </div>
-          <div class="hint">Ссылка сохраняется только во внутренней карточке материала. Если сайт запрещает чтение из браузера, скачай страницу как HTML и загрузи файлом ниже.</div>
-        </div>
-
-        <div class="field">
-          <label>Или загрузить сохранённую страницу / файл</label>
-          <input id="bankImportFile" type="file" accept=".html,.htm,.txt,.csv,.md,text/html,text/plain,text/csv" onchange="handleBankImportFile(this)">
-          <div class="hint">Поддерживаются HTML, TXT, CSV и Markdown. PDF/DOCX пока нужно предварительно преобразовать в текст или HTML.</div>
-        </div>
-
-        <div class="field">
-          <label>Внутренняя ссылка для проверки</label>
-          <input id="bankSourceUrl" type="url" placeholder="https://...">
-        </div>
-        <div class="field">
-          <label>Текст страницы</label>
-          <textarea id="bankImportText" style="min-height:220px" placeholder="№ 401&#10;Условие: ...&#10;Решение: ...&#10;&#10;№ 402&#10;Условие: ...&#10;Решение: ..."></textarea>
-        </div>
-        <div id="bankImportStatus" class="hint" style="margin-bottom:1rem;">Готов к импорту.</div>
-        <div class="field" style="display:flex;align-items:flex-start;gap:.65rem;">
-          <input id="bankRightsConfirmed" type="checkbox" style="width:18px;height:18px;flex-shrink:0;margin-top:2px;">
-          <label for="bankRightsConfirmed" style="text-transform:none;letter-spacing:0;font-size:.82rem;color:var(--text-secondary);font-weight:500;">Подтверждаю, что имею право использовать загружаемые тексты и изображения для публикации либо это мои собственные материалы.</label>
-        </div>
-        <div class="row-actions">
-          <button class="btn btn-primary" type="button" onclick="parseBankText()">✂️ Разобрать на номера</button>
-          <button class="btn btn-ghost" type="button" onclick="clearBankImport()">Очистить импорт</button>
-        </div>
-        <div id="bankPreview" style="margin-top:1rem"></div>
-        <div class="row-actions" style="margin-top:1rem">
-          <button class="btn btn-success hidden" id="bankSaveBtn" type="button" onclick="saveBankDrafts()">💾 Сохранить все номера в банк</button>
-        </div>
-      </div>
-
-      <div class="section hidden" id="bankEditPanel">
-        <div class="section-title">✏️ Редактирование задания</div>
-        <input type="hidden" id="bankEditId">
-        <div class="grid-2">
-          <div class="field">
-            <label>Номер</label>
-            <input id="bankEditNumber" type="text">
-          </div>
-          <div class="field">
-            <label>Ссылка на изображение (по одной в строке)</label>
-            <textarea id="bankEditImageUrls" style="min-height:65px" placeholder="https://..."></textarea>
-          </div>
-        </div>
-        <div class="field">
-          <label>Условие</label>
-          <textarea id="bankEditQuestion"></textarea>
-        </div>
-        <div class="field">
-          <label>Решение / ответ</label>
-          <textarea id="bankEditText" style="min-height:160px"></textarea>
-        </div>
-        <div class="field">
-          <label>Добавить собственные изображения / чертежи</label>
-          <input id="bankEditImages" type="file" accept="image/*" multiple>
-        </div>
-        <div class="row-actions">
-          <button class="btn btn-success" type="button" onclick="saveBankItemEdit()">💾 Сохранить изменения</button>
-          <button class="btn btn-ghost" type="button" onclick="cancelBankItemEdit()">Отмена</button>
-        </div>
-      </div>
-
-      <div class="section">
-        <div class="section-title">🔎 Сохранённые задания</div>
-        <div class="field">
-          <input id="bankSearch" type="search" placeholder="Поиск по предмету, учебнику, странице или номеру" oninput="renderBankItems()">
-        </div>
-        <div class="row-actions" style="margin-bottom:.8rem;">
-          <button class="btn btn-primary btn-sm" type="button" onclick="useSelectedBankItems()">В публикацию выбранное</button>
-          <button class="btn btn-ghost btn-sm" type="button" onclick="selectAllBankVisible()">Выбрать показанные</button>
-          <button class="btn btn-ghost btn-sm" type="button" onclick="clearBankSelection()">Снять выбор</button>
-          <span class="hint" id="bankSelectedCount">Выбрано: 0</span>
-        </div>
-        <div id="bankItemsList"><div class="empty-state">Загрузка банка...</div></div>
       </div>
     </div>
 
@@ -573,7 +450,6 @@ const firebaseConfig={
 if(!firebase.apps.length){firebase.initializeApp(firebaseConfig);}
 const auth=firebase.auth();
 const db=firebase.firestore();
-const storage=firebase.storage();
 
 /* ==================== АНГЛИЙСКИЙ — ГРУППЫ ==================== */
 const ENGLISH_BASE_ID = 'angliyskiy-yazyk';
@@ -621,11 +497,6 @@ let usersCache=[];
 let pendingCache=[];
 let moderationHistoryCache=[];
 let globiLearningCache=[];
-let bankDrafts=[];
-let bankCache=[];
-let bankSelectedIds = new Set();
-let bankPendingPublishIds = [];
-let bankImportImageCount = 0;
 let barrierCheckInterval=null;
 let isWritingBarrier=false;
 let pendingListener=null;
@@ -709,7 +580,6 @@ async function checkAccess(){
 function switchTab(tab){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===`panel-${tab}`));
-  if(tab==='bank')loadBankItems();
   if(tab==='stats')loadStats();
   if(tab==='control')loadControl();
   if(tab==='moderation')loadPending();
@@ -808,7 +678,6 @@ async function loadSubjects(){
   const container=document.getElementById('subjectsList');
   const selectA=document.getElementById('answerSubject');
   const selectT=document.getElementById('testAnswerSubject');
-  const selectB=document.getElementById('bankSubject');
 
   if(subjectsCache.length===0){
     container.innerHTML='<div class="empty-state">Пока нет предметов</div>';
@@ -828,7 +697,6 @@ async function loadSubjects(){
   const opts=subjectsCache.map(s=>`<option value="${s.id}">${s.icon||''} ${escapeHtml(s.name)}</option>`).join('');
   selectA.innerHTML=opts||'<option value="">— нет предметов —</option>';
   selectT.innerHTML=opts||'<option value="">— нет предметов —</option>';
-  if(selectB)selectB.innerHTML=opts||'<option value="">— нет предметов —</option>';
   onAnswerSubjectChange();
   onTestAnswerSubjectChange();
 }
@@ -851,434 +719,7 @@ async function deleteSubject(id){
   loadSubjects();
 }
 
-
-/* ==================== БАНК ЗАДАНИЙ ==================== */
-function bankHash(value){
-  let hash=2166136261;
-  for(let i=0;i<value.length;i++){
-    hash^=value.charCodeAt(i);
-    hash=Math.imul(hash,16777619);
-  }
-  return (hash>>>0).toString(36);
-}
-function bankSafeFileName(name){
-  return String(name||'image').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-80)||'image';
-}
-function setBankImportStatus(message,isError){
-  const el=document.getElementById('bankImportStatus');
-  if(el){el.textContent=message;el.style.color=isError?'#f87171':'var(--text-secondary)';}
-}
-function clearBankImport(){
-  ['bankGrade','bankTextbook','bankAuthor','bankPart','bankPage','bankSourceUrl','bankImportUrl','bankImportText','bankImportFile'].forEach(id=>{
-    const el=document.getElementById(id);if(el)el.value='';
-  });
-  const rights=document.getElementById('bankRightsConfirmed');
-  if(rights)rights.checked=false;
-  bankDrafts=[];
-  bankImportImageCount=0;
-  document.getElementById('bankPreview').innerHTML='';
-  document.getElementById('bankSaveBtn').classList.add('hidden');
-  setBankImportStatus('Готов к импорту.');
-}
-function extractBankHtml(html){
-  const doc=new DOMParser().parseFromString(String(html||''),'text/html');
-  const imageCount=doc.querySelectorAll('img,svg,canvas').length;
-  doc.querySelectorAll('script,style,noscript,nav,header,footer,aside,form,button,iframe').forEach(node=>node.remove());
-  const root=doc.body||doc.documentElement;
-  root.querySelectorAll('br').forEach(node=>node.replaceWith(doc.createTextNode('\n')));
-  root.querySelectorAll('p,div,li,tr,h1,h2,h3,h4,h5,section,article').forEach(node=>{
-    node.appendChild(doc.createTextNode('\n'));
-  });
-  const text=(root.textContent||'')
-    .replace(/\u00a0/g,' ')
-    .replace(/[ \t]+\n/g,'\n')
-    .replace(/\n[ \t]+/g,'\n')
-    .replace(/\n{3,}/g,'\n\n')
-    .trim();
-  return {text,imageCount};
-}
-function setBankImportedText(text,imageCount,sourceLabel){
-  document.getElementById('bankImportText').value=text||'';
-  bankImportImageCount=Number(imageCount)||0;
-  const suffix=bankImportImageCount
-    ? ' В HTML обнаружено изображений/схем: '+bankImportImageCount+'. Проверь, к каким номерам они относятся, и прикрепи разрешённые файлы к карточкам.'
-    : '';
-  setBankImportStatus((sourceLabel||'Материал загружен.')+' Найдено символов: '+String((text||'').length)+'.'+suffix);
-}
-function handleBankImportFile(input){
-  const file=input.files&&input.files[0];
-  if(!file)return;
-  if(file.size>8*1024*1024){
-    input.value='';
-    return toast('Файл больше 8 МБ. Раздели его на части.',true);
-  }
-  const reader=new FileReader();
-  reader.onload=()=>{
-    try{
-      const raw=String(reader.result||'');
-      const isHtml=/\.html?$/i.test(file.name)||/html/i.test(file.type);
-      if(isHtml){
-        const parsed=extractBankHtml(raw);
-        setBankImportedText(parsed.text,parsed.imageCount,'HTML-страница загружена.');
-      }else{
-        setBankImportedText(raw.replace(/\r\n?/g,'\n'),0,'Текстовый файл загружен.');
-      }
-      if(!document.getElementById('bankSourceUrl').value.trim()){
-        document.getElementById('bankSourceUrl').value='';
-      }
-    }catch(e){
-      console.error('Bank file import:',e);
-      setBankImportStatus('Не удалось разобрать файл: '+e.message,true);
-    }
-  };
-  reader.onerror=()=>setBankImportStatus('Не удалось прочитать файл.',true);
-  reader.readAsText(file,'UTF-8');
-}
-async function importBankUrl(){
-  const input=document.getElementById('bankImportUrl');
-  const urlText=(input.value||'').trim();
-  if(!urlText)return toast('Вставь ссылку на страницу',true);
-  let url;
-  try{
-    url=new URL(urlText);
-    if(!['http:','https:'].includes(url.protocol))throw new Error('Недопустимый протокол');
-  }catch(e){return toast('Проверь ссылку',true);}
-  const button=document.querySelector('[onclick="importBankUrl()"]');
-  if(button){button.disabled=true;button.textContent='Загрузка...';}
-  document.getElementById('bankSourceUrl').value=url.href;
-  setBankImportStatus('Пытаюсь получить страницу. Если сервер запрещает CORS, потребуется загрузить сохранённый HTML-файл.',false);
-  try{
-    const response=await fetch(url.href,{
-      method:'GET',
-      mode:'cors',
-      credentials:'omit',
-      redirect:'follow',
-      headers:{'Accept':'text/html,text/plain;q=0.9,*/*;q=0.5'}
-    });
-    if(!response.ok)throw new Error('HTTP '+response.status);
-    const type=response.headers.get('content-type')||'';
-    if(/application\/pdf|application\/vnd\.openxml/i.test(type))throw new Error('Этот формат напрямую не разбирается. Сохрани страницу как HTML или TXT.');
-    const raw=await response.text();
-    if(raw.length>8*1024*1024)throw new Error('Страница больше 8 МБ. Загрузи нужную страницу отдельным HTML-файлом.');
-    if(/html/i.test(type)||/<(?:!doctype|html|body)\b/i.test(raw)){
-      const parsed=extractBankHtml(raw);
-      setBankImportedText(parsed.text,parsed.imageCount,'Страница успешно получена по ссылке.');
-    }else{
-      setBankImportedText(raw,0,'Текст успешно получен по ссылке.');
-    }
-  }catch(e){
-    console.warn('Bank URL import blocked or failed:',e);
-    setBankImportStatus('Браузер не смог прочитать страницу: '+e.message+'. Это обычно ограничение CORS или защиты сайта. Скачай страницу как HTML и загрузи её файлом — разбор будет работать локально.',true);
-    toast('Автоматическое чтение ссылки недоступно. Загрузи HTML-файл.',true);
-  }finally{
-    if(button){button.disabled=false;button.textContent='Загрузить страницу';}
-  }
-}
-function parseBankText(){
-  const raw=(document.getElementById('bankImportText').value||'').replace(/\r\n?/g,'\n');
-  const marker=/(?:^|\n)[ \t]*(?:№[ \t]*|(?:упражнение|задание)[ \t]*№?[ \t]*)([0-9]{1,5}[а-яА-Яa-zA-Z]?(?:[.-][0-9]{1,3})?)[ \t]*[:.)-]?[ \t]*/gim;
-  const matches=[...raw.matchAll(marker)];
-  if(!matches.length){
-    toast('Не нашёл номера. Начни каждое задание с отдельной строки «№ 1».',true);
-    return;
-  }
-  bankDrafts=matches.map((match,index)=>{
-    const start=match.index+match[0].length;
-    const end=index+1<matches.length?matches[index+1].index:raw.length;
-    const block=raw.slice(start,end).trim();
-    const questionMatch=block.match(/(?:^|\n)\s*(?:Условие|Задание)\s*:\s*([\s\S]*?)(?=(?:\n\s*(?:Решение|Ответ)\s*:)|$)/i);
-    const solutionMatch=block.match(/(?:^|\n)\s*(?:Решение|Ответ)\s*:\s*([\s\S]*)/i);
-    const question=questionMatch?questionMatch[1].trim():'';
-    const text=solutionMatch?solutionMatch[1].trim():block;
-    return {number:match[1],text,question,imageUrl:'',imageFiles:[]};
-  }).filter(item=>item.text||item.question);
-  renderBankPreview();
-  document.getElementById('bankSaveBtn').classList.toggle('hidden',!bankDrafts.length);
-  setBankImportStatus('Разобрано заданий: '+bankDrafts.length+'. Проверь каждый номер и прикрепи нужные чертежи.');
-  toast('Найдено номеров: '+bankDrafts.length);
-}
-function onBankDraftImageSelect(index,input){
-  if(!bankDrafts[index])return;
-  const files=Array.from(input.files||[]);
-  const invalid=files.find(file=>!String(file.type||'').startsWith('image/'));
-  if(invalid){input.value='';return toast('Можно прикреплять только изображения',true);}
-  if(files.some(file=>file.size>8*1024*1024)){input.value='';return toast('Одно из изображений больше 8 МБ',true);}
-  bankDrafts[index].imageFiles=files;
-  const names=document.getElementById('bankDraftImageNames_'+index);
-  if(names)names.textContent=files.length?files.map(file=>file.name).join(', '):'Файлы не выбраны';
-}
-function renderBankPreview(){
-  const target=document.getElementById('bankPreview');
-  if(!target)return;
-  target.innerHTML=bankDrafts.map((item,index)=>{
-    const warning=bankImportImageCount
-      ? '<div class="hint">На импортированной странице есть изображения. Прикрепи нужный собственный или разрешённый чертёж к этому номеру.</div>'
-      : '';
-    return '<div class="list-item">'+
-      '<div class="list-item-head"><div class="list-item-title">№ '+escapeHtml(item.number)+'</div><span class="status-badge status-pending">Черновик</span></div>'+
-      '<div class="field"><label>Решение / ответ</label><textarea id="bankDraftText_'+index+'" style="min-height:110px">'+escapeHtml(item.text)+'</textarea></div>'+
-      '<div class="field"><label>Условие</label><textarea id="bankDraftQuestion_'+index+'" style="min-height:65px">'+escapeHtml(item.question)+'</textarea></div>'+
-      '<div class="field"><label>Ссылка на собственное / разрешённое изображение</label><input id="bankDraftImage_'+index+'" type="url" value="'+escapeHtml(item.imageUrl)+'" placeholder="https://..."></div>'+
-      '<div class="field"><label>Загрузить чертёж для этого номера</label><input type="file" accept="image/*" multiple onchange="onBankDraftImageSelect('+index+',this)"><div class="hint" id="bankDraftImageNames_'+index+'">Файлы не выбраны</div></div>'+
-      warning+
-      '</div>';
-  }).join('');
-}
-async function uploadBankImages(files,docId){
-  const urls=[];
-  const paths=[];
-  if(!files||!files.length)return {urls,paths};
-  if(!storage)throw new Error('Firebase Storage не инициализирован');
-  for(const file of files){
-    if(!String(file.type||'').startsWith('image/'))throw new Error('Разрешены только файлы изображений');
-    if(file.size>8*1024*1024)throw new Error('Изображение больше 8 МБ: '+file.name);
-    const path='gdz-bank/'+currentUser.uid+'/'+docId+'/'+Date.now()+'_'+bankSafeFileName(file.name);
-    const ref=storage.ref().child(path);
-    await ref.put(file,{contentType:file.type,cacheControl:'public,max-age=31536000'});
-    urls.push(await ref.getDownloadURL());
-    paths.push(path);
-  }
-  return {urls,paths};
-}
-async function saveBankDrafts(){
-  const subjectId=document.getElementById('bankSubject').value;
-  if(!subjectId)return toast('Сначала добавь и выбери предмет',true);
-  if(!bankDrafts.length)return toast('Сначала разбери страницу',true);
-  if(!document.getElementById('bankRightsConfirmed').checked)return toast('Подтверди право использования материалов',true);
-  if(bankDrafts.length>450)return toast('На одной странице слишком много номеров. Раздели импорт на части.',true);
-  const meta={
-    subjectId,
-    grade:document.getElementById('bankGrade').value.trim(),
-    textbook:document.getElementById('bankTextbook').value.trim(),
-    author:document.getElementById('bankAuthor').value.trim(),
-    part:document.getElementById('bankPart').value.trim(),
-    page:document.getElementById('bankPage').value.trim(),
-    sourceUrl:document.getElementById('bankSourceUrl').value.trim()
-  };
-  const batch=db.batch();
-  let count=0;
-  const uploadedPaths=[];
-  const saveButton=document.getElementById('bankSaveBtn');
-  if(saveButton){saveButton.disabled=true;saveButton.textContent='⏳ Сохранение...';}
-  try{
-    for(let index=0;index<bankDrafts.length;index++){
-      const item=bankDrafts[index];
-      const text=document.getElementById('bankDraftText_'+index)?.value.trim()||'';
-      const question=document.getElementById('bankDraftQuestion_'+index)?.value.trim()||'';
-      const externalImage=(document.getElementById('bankDraftImage_'+index)?.value||'').trim();
-      if(!text&&!question)continue;
-      const key=[meta.subjectId,meta.grade,meta.textbook,meta.author,meta.part,meta.page,item.number].join('|').toLowerCase();
-      const id='item_'+bankHash(key);
-      const uploaded=await uploadBankImages(item.imageFiles||[],id);
-      uploadedPaths.push(...uploaded.paths);
-      const imageUrls=[externalImage,...uploaded.urls].filter(Boolean);
-      const ref=db.collection('GDZ').doc('bank').collection('items').doc(id);
-      batch.set(ref,{
-        ...meta,
-        number:item.number,
-        text,
-        question,
-        imageUrl:imageUrls[0]||'',
-        imageUrls,
-        imageStoragePaths:uploaded.paths,
-        status:'needs_review',
-        originType:'operator_import',
-        rightsReview:'confirmed_by_operator',
-        rightsConfirmedBy:currentGlobalId,
-        rightsConfirmedAt:Date.now(),
-        imageCountDetected:bankImportImageCount,
-        updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
-        createdAt:firebase.firestore.FieldValue.serverTimestamp()
-      },{merge:true});
-      count++;
-    }
-    if(!count)return toast('Нет заполненных материалов',true);
-    await batch.commit();
-    toast('Сохранено номеров: '+count);
-    bankDrafts=[];
-    document.getElementById('bankPreview').innerHTML='';
-    document.getElementById('bankSaveBtn').classList.add('hidden');
-    setBankImportStatus('Готово. Черновики сохранены в банке и ожидают проверки.');
-    await loadBankItems();
-  }catch(e){
-    console.error('Bank import:',e);
-    toast('Не удалось сохранить: '+e.message,true);
-    if(uploadedPaths.length)console.warn('В Storage могли остаться файлы без записи Firestore:',uploadedPaths);
-  }finally{
-    if(saveButton){saveButton.disabled=false;saveButton.textContent='💾 Сохранить все номера в банк';}
-  }
-}
-async function loadBankItems(){
-  const target=document.getElementById('bankItemsList');
-  if(!target)return;
-  target.innerHTML='<div class="empty-state">Загрузка банка...</div>';
-  try{
-    const snap=await db.collection('GDZ').doc('bank').collection('items').limit(450).get();
-    bankCache=snap.docs.map(doc=>({id:doc.id,...doc.data()}));
-    bankCache.sort((a,b)=>{
-      const av=a.updatedAt&&a.updatedAt.toMillis?a.updatedAt.toMillis():Number(a.updatedAt||0);
-      const bv=b.updatedAt&&b.updatedAt.toMillis?b.updatedAt.toMillis():Number(b.updatedAt||0);
-      return bv-av;
-    });
-    renderBankItems();
-  }catch(e){
-    console.error('Bank load:',e);
-    target.innerHTML='<div class="empty-state">Не удалось загрузить банк. Проверь правила Firestore для GDZ/bank/items.</div>';
-  }
-}
-function bankStatusLabel(status){
-  const labels={needs_review:'Требует проверки',ready:'Готово к публикации',published:'Опубликовано',rejected:'Отклонено'};
-  return labels[status]||'Черновик';
-}
-function renderBankItems(){
-  const target=document.getElementById('bankItemsList');
-  if(!target)return;
-  const query=(document.getElementById('bankSearch')?.value||'').trim().toLowerCase();
-  const items=bankCache.filter(item=>{
-    const subject=findSubject(item.subjectId);
-    const hay=[subject?.name,item.grade,item.textbook,item.author,item.part,item.page,item.number,item.text,item.question].join(' ').toLowerCase();
-    return !query||hay.includes(query);
-  });
-  const count=document.getElementById('bankSelectedCount');
-  if(count)count.textContent='Выбрано: '+bankSelectedIds.size;
-  if(!items.length){
-    target.innerHTML='<div class="empty-state">В банке пока нет заданий</div>';
-    return;
-  }
-  target.innerHTML=items.map(item=>{
-    const subject=findSubject(item.subjectId);
-    const images=(Array.isArray(item.imageUrls)?item.imageUrls:(item.imageUrl?[item.imageUrl]:[]));
-    const image=images.length?'<div class="list-item-meta">🖼 Изображений: '+images.length+'</div>':'';
-    const selected=bankSelectedIds.has(item.id)?' checked':'';
-    const title=(subject?.icon||'📚')+' '+escapeHtml(subject?.name||'Предмет')+' · '+escapeHtml(item.grade||'')+' класс · № '+escapeHtml(item.number||'');
-    return '<div class="list-item">'+
-      '<div class="list-item-head"><div><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:.9rem;color:var(--text-primary);"><input class="bank-item-select" type="checkbox" data-id="'+escapeHtml(item.id)+'" onchange="toggleBankSelection(this.dataset.id,this.checked)"'+selected+' style="width:18px;height:18px;">'+title+'</label>'+
-      '<div class="list-item-meta">'+escapeHtml(item.textbook||'Учебник не указан')+' · стр. '+escapeHtml(item.page||'—')+' · '+escapeHtml(item.part||'')+'</div>'+
-      '<span class="status-badge status-pending">'+escapeHtml(bankStatusLabel(item.status))+'</span>'+image+
-      '</div><div class="row-actions">'+
-      '<button class="btn btn-primary btn-sm" type="button" onclick="editBankItem(\''+escapeHtml(item.id)+'\')">Изменить</button>'+
-      '<button class="btn btn-success btn-sm" type="button" onclick="useBankItem(\''+escapeHtml(item.id)+'\')">В публикацию</button>'+
-      '<button class="btn btn-danger btn-sm" type="button" onclick="deleteBankItem(\''+escapeHtml(item.id)+'\')">Удалить</button>'+
-      '</div></div>'+
-      '<div class="list-item-body">'+escapeHtml((item.question?('Условие: '+item.question+'\n'):'')+(item.text||'').slice(0,260))+'</div>'+
-      '</div>';
-  }).join('');
-}
-function toggleBankSelection(id,checked){
-  if(checked)bankSelectedIds.add(id);else bankSelectedIds.delete(id);
-  const count=document.getElementById('bankSelectedCount');
-  if(count)count.textContent='Выбрано: '+bankSelectedIds.size;
-}
-function selectAllBankVisible(){
-  const query=(document.getElementById('bankSearch')?.value||'').trim().toLowerCase();
-  bankCache.forEach(item=>{
-    const subject=findSubject(item.subjectId);
-    const hay=[subject?.name,item.grade,item.textbook,item.author,item.part,item.page,item.number,item.text,item.question].join(' ').toLowerCase();
-    if(!query||hay.includes(query))bankSelectedIds.add(item.id);
-  });
-  renderBankItems();
-}
-function clearBankSelection(){
-  bankSelectedIds.clear();
-  renderBankItems();
-}
-function editBankItem(id){
-  const item=bankCache.find(entry=>entry.id===id);
-  if(!item)return;
-  document.getElementById('bankEditId').value=id;
-  document.getElementById('bankEditNumber').value=item.number||'';
-  document.getElementById('bankEditQuestion').value=item.question||'';
-  document.getElementById('bankEditText').value=item.text||'';
-  const images=Array.isArray(item.imageUrls)?item.imageUrls:(item.imageUrl?[item.imageUrl]:[]);
-  document.getElementById('bankEditImageUrls').value=images.join('\n');
-  document.getElementById('bankEditImages').value='';
-  document.getElementById('bankEditPanel').classList.remove('hidden');
-  document.getElementById('bankEditPanel').scrollIntoView({behavior:'smooth',block:'start'});
-}
-function cancelBankItemEdit(){
-  document.getElementById('bankEditId').value='';
-  document.getElementById('bankEditNumber').value='';
-  document.getElementById('bankEditQuestion').value='';
-  document.getElementById('bankEditText').value='';
-  document.getElementById('bankEditImageUrls').value='';
-  document.getElementById('bankEditImages').value='';
-  document.getElementById('bankEditPanel').classList.add('hidden');
-}
-async function saveBankItemEdit(){
-  const id=document.getElementById('bankEditId').value;
-  const item=bankCache.find(entry=>entry.id===id);
-  if(!id||!item)return;
-  if(!document.getElementById('bankRightsConfirmed').checked)return toast('Подтверди право использования материалов перед сохранением',true);
-  const number=document.getElementById('bankEditNumber').value.trim();
-  const question=document.getElementById('bankEditQuestion').value.trim();
-  const text=document.getElementById('bankEditText').value.trim();
-  if(!number||(!question&&!text))return toast('Укажи номер и условие или решение',true);
-  const urls=document.getElementById('bankEditImageUrls').value.split(/\n|,/).map(value=>value.trim()).filter(Boolean);
-  const files=Array.from(document.getElementById('bankEditImages').files||[]);
-  try{
-    const uploaded=await uploadBankImages(files,id);
-    const imageUrls=[...urls,...uploaded.urls];
-    await db.collection('GDZ').doc('bank').collection('items').doc(id).update({
-      number,question,text,imageUrls,imageUrl:imageUrls[0]||'',
-      imageStoragePaths:[...(item.imageStoragePaths||[]),...uploaded.paths],
-      status:'needs_review',
-      rightsReview:'confirmed_by_operator',
-      rightsConfirmedBy:currentGlobalId,
-      rightsConfirmedAt:Date.now(),
-      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-    });
-    toast('Задание обновлено');
-    cancelBankItemEdit();
-    await loadBankItems();
-  }catch(e){console.error('Bank edit:',e);toast('Не удалось сохранить: '+e.message,true);}
-}
-async function deleteBankItem(id){
-  const item=bankCache.find(entry=>entry.id===id);
-  if(!item||!confirm('Удалить задание из банка?'))return;
-  try{
-    await db.collection('GDZ').doc('bank').collection('items').doc(id).delete();
-    for(const path of (item.imageStoragePaths||[])){
-      await storage.ref().child(path).delete().catch(error=>console.warn('Storage cleanup:',error));
-    }
-    bankSelectedIds.delete(id);
-    toast('Задание удалено');
-    await loadBankItems();
-  }catch(e){toast('Не удалось удалить: '+e.message,true);}
-}
-function useSelectedBankItems(){
-  const items=bankCache.filter(item=>bankSelectedIds.has(item.id));
-  if(!items.length)return toast('Сначала отметь номера в банке',true);
-  const subjects=[...new Set(items.map(item=>item.subjectId))];
-  if(subjects.length!==1)return toast('Для публикации выбери номера одного предмета',true);
-  const subject=findSubject(items[0].subjectId);
-  document.getElementById('answerSubject').value=subject?subject.id:items[0].subjectId;
-  onAnswerSubjectChange();
-  const numbers=items.map(item=>item.number).filter(Boolean);
-  document.getElementById('answerNumber').value=numbers.join(', ');
-  document.getElementById('answerDate').value='';
-  const sections=items.map(item=>{
-    let section='№ '+(item.number||'')+'\n';
-    if(item.question)section+='Условие: '+item.question+'\n';
-    if(item.text)section+='Решение:\n'+item.text;
-    const images=Array.isArray(item.imageUrls)?item.imageUrls:(item.imageUrl?[item.imageUrl]:[]);
-    if(images.length)section+='\n'+images.map(url=>'{photo:'+url+'}').join('\n');
-    return section.trim();
-  });
-  document.getElementById('answerText').value=sections.join('\n\n──────────\n\n');
-  bankPendingPublishIds=items.map(item=>item.id);
-  switchTab('answers');
-  window.scrollTo({top:0,behavior:'smooth'});
-  toast('Материалы собраны. Проверь дату и оформление, затем сохрани ответ.');
-}
-function useBankItem(id){
-  bankSelectedIds.clear();
-  bankSelectedIds.add(id);
-  renderBankItems();
-  useSelectedBankItems();
-}
-
 /* ==================== ОТВЕТЫ ДЗ ==================== */
-
 function onAnswerSubjectChange(){
   const subjId=document.getElementById('answerSubject').value;
   const field=document.getElementById('answerGroupField');
@@ -1337,38 +778,16 @@ async function saveAnswer(){
   }
   try{
     const coll=db.collection('GDZ').doc('answer').collection('list');
-    let savedAnswerId=id||'';
     if(id){
       await coll.doc(id).update(data);
       toast('Обновлено');
     }else{
       data.createdAt=Date.now();data.read=[];
-      const created=await coll.add(data);
-      savedAnswerId=created.id;
+      await coll.add(data);
       toast(data.group?('Добавлено ('+getEnglishGroupLabel(data.group)+')'):'Добавлено');
-    }
-    if(bankPendingPublishIds.length){
-      const bankBatch=db.batch();
-      bankPendingPublishIds.forEach(bankId=>{
-        bankBatch.set(db.collection('GDZ').doc('bank').collection('items').doc(bankId),{
-          status:'published',
-          publishedAt:Date.now(),
-          publishedBy:currentGlobalId,
-          publishedAnswerId:savedAnswerId
-        },{merge:true});
-      });
-      try{
-        await bankBatch.commit();
-        bankPendingPublishIds=[];
-        bankSelectedIds.clear();
-      }catch(bankError){
-        console.warn('Could not mark bank items as published:',bankError);
-        toast('Ответ опубликован, но статус в банке не обновился',true);
-      }
     }
     cancelAnswerEdit();
     loadAnswers();
-    loadBankItems();
   }catch(e){toast('Ошибка: '+e.message,true);}
 }
 
@@ -2107,7 +1526,6 @@ async function toggleVacation(){
   document.getElementById('adminApp').classList.remove('hidden');
   await loadSubjects();
   await loadAnswers();
-  await loadBankItems();
   await loadTestAnswers();
   await loadNews();
   await loadPrep();
