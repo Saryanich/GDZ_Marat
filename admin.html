@@ -653,9 +653,33 @@ function renderGlobiLearning(){
       <div class="row-actions" style="margin-top:.75rem;">
         <button class="btn btn-success btn-sm" onclick="setGlobiLearningStatus('${item.kind}','${safeId}','approved')" ${item.status==='approved'?'disabled':''}>✅ Подтвердить</button>
         <button class="btn btn-danger btn-sm" onclick="setGlobiLearningStatus('${item.kind}','${safeId}','rejected')" ${item.status==='rejected'?'disabled':''}>✕ Отклонить</button>
+        ${item.kind==='answer'&&item.status==='rejected'?'<button class="btn btn-danger btn-sm" onclick="deleteRejectedGlobiAnswer(\''+safeId+'\')">🗑 Удалить полностью</button>':''}
       </div>
     </div>`;
   }).join('');
+}
+async function deleteRejectedGlobiAnswer(id){
+  const item=globiLearningCache.find(x=>x.id===id&&x.kind==='answer');
+  if(!item||item.status!=='rejected')return;
+  if(!confirm('Полностью удалить отклонённый ответ Globi? Будут удалены сам ответ, его исправления и отзывы. Восстановить их будет нельзя.'))return;
+  try{
+    const root=db.collection('GDZ').doc('globi').collection('knowledge').doc(id);
+    for(const sub of ['revisions','feedback']){
+      const snap=await root.collection(sub).get();
+      for(let offset=0;offset<snap.docs.length;offset+=450){
+        const batch=db.batch();
+        snap.docs.slice(offset,offset+450).forEach(doc=>batch.delete(doc.ref));
+        await batch.commit();
+      }
+    }
+    await root.delete();
+    globiLearningCache=globiLearningCache.filter(x=>!(x.id===id&&x.kind==='answer'));
+    renderGlobiLearning();
+    toast('Отклонённый ответ и связанные данные полностью удалены');
+  }catch(e){
+    console.error('Globi answer delete:',e);
+    toast('Не удалось полностью удалить ответ. Проверь права администратора.',true);
+  }
 }
 async function setGlobiLearningStatus(kind,id,status){
   if(!['answer','example'].includes(kind)||!['approved','rejected'].includes(status))return;
