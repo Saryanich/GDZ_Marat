@@ -1254,7 +1254,7 @@ function useSelectedBankItems(){
   document.getElementById('answerSubject').value=subject?subject.id:items[0].subjectId;
   onAnswerSubjectChange();
   const numbers=items.map(item=>item.number).filter(Boolean);
-  document.getElementById('answerNumber').value='№ '+numbers.join(', ');
+  document.getElementById('answerNumber').value=numbers.join(', ');
   document.getElementById('answerDate').value='';
   const sections=items.map(item=>{
     let section='№ '+(item.number||'')+'\n';
