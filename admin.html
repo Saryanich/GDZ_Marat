@@ -22,13 +22,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Ro
 .glow-orb{position:fixed;border-radius:50%;filter:blur(120px);pointer-events:none;z-index:0;opacity:0.35}
 .orb-1{top:-10%;left:-10%;width:50vw;height:50vw;background:radial-gradient(circle,rgba(16,185,129,0.35) 0%,transparent 70%)}
 .orb-2{bottom:-10%;right:-10%;width:45vw;height:45vw;background:radial-gradient(circle,rgba(5,150,105,0.28) 0%,transparent 70%)}
-.topbar{position:sticky;top:0;z-index:100;background:rgba(5,14,8,0.92);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0.9rem 1.25rem}
-.topbar-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
-.admin-logo{display:flex;align-items:center;gap:0.7rem;font-weight:800;font-size:1.05rem;flex-shrink:0}
-.admin-logo img{width:38px;height:38px;border-radius:50%;border:2px solid var(--accent-bright)}
-.admin-logo .badge{font-size:0.65rem;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;padding:2px 8px;border-radius:8px;font-weight:700;margin-left:4px}
-.tabs{display:flex;gap:6px;flex:1;overflow-x:auto}
-.tab-btn{padding:0.55rem 1rem;border-radius:10px;background:transparent;border:1px solid transparent;color:var(--text-secondary);font-size:0.85rem;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit}
+.topbar{position:sticky;top:0;z-index:100;background:rgba(5,14,8,0.94);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0.55rem 1rem 0.65rem}
+.topbar-inner{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:0.45rem}
+.topbar-head{display:flex;align-items:center;justify-content:space-between;gap:0.75rem;min-height:34px}
+.admin-logo{display:flex;align-items:center;gap:0.55rem;font-weight:800;font-size:0.9rem;flex-shrink:0;min-width:0}
+.admin-logo img{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--accent-bright)}
+.admin-logo .badge{font-size:0.6rem;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;padding:2px 7px;border-radius:7px;font-weight:700;margin-left:2px}
+.tabs{display:flex;align-items:center;gap:5px;width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(52,211,153,.35) transparent;padding:1px 0 3px}
+.tabs::-webkit-scrollbar{height:4px}
+.tabs::-webkit-scrollbar-thumb{background:rgba(52,211,153,.3);border-radius:8px}
+.tab-btn{padding:0.52rem 0.85rem;border-radius:9px;background:transparent;border:1px solid transparent;color:var(--text-secondary);font-size:0.82rem;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;flex:0 0 auto}
+@media(min-width:900px){.topbar-inner{gap:0.55rem}.topbar-head{min-height:32px}.tabs{gap:7px}.tab-btn{padding:0.55rem 1rem}}
 .tab-btn:hover{background:rgba(52,211,153,0.08);color:var(--accent-bright)}
 .tab-btn.active{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
 .btn-exit{padding:0.55rem 1rem;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid var(--border);color:var(--text-secondary);font-size:0.85rem;font-weight:600;cursor:pointer;font-family:inherit}
@@ -112,10 +116,13 @@ textarea{resize:vertical;min-height:90px;line-height:1.5}
 <div id="adminApp" class="hidden">
   <div class="topbar">
     <div class="topbar-inner">
-      <div class="admin-logo">
-        <img src="https://i.ibb.co/mL5KpfC/0800b2f7-2882-4660-8fe3-a7e35bf26abf.jpg" alt="logo">
-        <span>ГДЗ Марат</span>
-        <span class="badge">ADMIN</span>
+      <div class="topbar-head">
+        <div class="admin-logo">
+          <img src="https://i.ibb.co/mL5KpfC/0800b2f7-2882-4660-8fe3-a7e35bf26abf.jpg" alt="logo">
+          <span>ГДЗ Марат</span>
+          <span class="badge">ADMIN</span>
+        </div>
+        <button class="btn-exit" onclick="exitToGdz()">← В обычный ГДЗ</button>
       </div>
       <div class="tabs">
         <button class="tab-btn active" data-tab="answers" onclick="switchTab('answers')">📝 Ответы</button>
@@ -126,7 +133,6 @@ textarea{resize:vertical;min-height:90px;line-height:1.5}
         <button class="tab-btn" data-tab="stats" onclick="switchTab('stats')">📊 Статистика</button>
         <button class="tab-btn" data-tab="control" onclick="switchTab('control')">⚙️ Контроль</button>
       </div>
-      <button class="btn-exit" onclick="exitToGdz()">← В обычный ГДЗ</button>
     </div>
   </div>
 
