@@ -806,7 +806,7 @@ function clearBankImport(){
 }
 function parseBankText(){
   const raw=document.getElementById('bankImportText').value||'';
-  const marker=/^[ \\t]*(?:№[ \\t]*|(?:упражнение|задание)[ \\t]*№?[ \\t]*)([0-9]+[а-яА-Я]?)\\s*[:.)-]?/gim;
+  const marker=/^[ \t]*(?:№[ \t]*|(?:упражнение|задание)[ \t]*№?[ \t]*)([0-9]+[а-яА-Я]?)\s*[:.)-]?/gim;
   const matches=[...raw.matchAll(marker)];
   if(!matches.length){
     toast('Не нашёл номера. Каждый номер начни с отдельной строки: № 1',true);
@@ -816,8 +816,8 @@ function parseBankText(){
     const start=m.index+m[0].length;
     const end=i+1<matches.length?matches[i+1].index:raw.length;
     const block=raw.slice(start,end).trim();
-    const q=block.match(/Условие\\s*:\\s*([\\s\\S]*?)(?=Решение\\s*:|Ответ\\s*:|$)/i);
-    const sol=block.match(/(?:Решение|Ответ)\\s*:\\s*([\\s\\S]*)/i);
+    const q=block.match(/Условие\s*:\s*([\s\S]*?)(?=Решение\s*:|Ответ\s*:|$)/i);
+    const sol=block.match(/(?:Решение|Ответ)\s*:\s*([\s\S]*)/i);
     return {number:m[1],text:(sol?sol[1]:block).trim(),question:q?q[1].trim():'',imageUrl:''};
   }).filter(x=>x.text||x.question);
   renderBankPreview();
@@ -955,7 +955,7 @@ function useBankItem(id){
   document.getElementById('answerNumber').value='№ '+(item.number||'');
   document.getElementById('answerDate').value='';
   let answer=item.text||'';
-  if(item.imageUrl)answer+=(answer?'\\n\\n':'')+'{photo:'+item.imageUrl+'}';
+  if(item.imageUrl)answer+=(answer?'\n\n':'')+'{photo:'+item.imageUrl+'}';
   document.getElementById('answerText').value=answer;
   switchTab('answers');
   window.scrollTo({top:0,behavior:'smooth'});
