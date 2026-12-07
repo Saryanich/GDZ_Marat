@@ -3118,60 +3118,11 @@ async function extractGlobiFile(file){
   if(file.size>25*1024*1024)throw new Error('Файл больше 25 МБ. Раздели его на несколько файлов.');
   if(/^image\//.test(file.type)||['png','jpg','jpeg','webp','bmp','tif','tiff'].includes(ext)){
     const Tesseract=await loadGlobiLibrary('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','Tesseract');
-    const status=m=>{
+    const result=await Tesseract.recognize(file,'rus+eng',{logger:m=>{
       const el=document.getElementById('globiFileStatus');
-      if(el&&m.status)el.textContent='Улучшенное распознавание фото: '+m.status+(m.progress!=null?' '+Math.round(m.progress*100)+'%':'');
-    };
-    const source=await createImageBitmap(file);
-    const scale=Math.min(3,Math.max(1.6,2600/Math.max(source.width,source.height)));
-    const width=Math.round(source.width*scale),height=Math.round(source.height*scale);
-    const canvas=document.createElement('canvas');
-    canvas.width=width;canvas.height=height;
-    const ctx=canvas.getContext('2d',{willReadFrequently:true});
-    ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
-    ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-    ctx.drawImage(source,0,0,width,height);
-    source.close();
-    const pixels=ctx.getImageData(0,0,width,height),data=pixels.data;
-    let min=255,max=0;
-    for(let i=0;i<data.length;i+=4){
-      const gray=Math.round(data[i]*.299+data[i+1]*.587+data[i+2]*.114);
-      if(gray<min)min=gray;if(gray>max)max=gray;
-      data[i]=data[i+1]=data[i+2]=gray;
-    }
-    const contrast=255/Math.max(80,max-min);
-    for(let i=0;i<data.length;i+=4){
-      const value=Math.max(0,Math.min(255,Math.round((data[i]-min)*contrast)));
-      data[i]=data[i+1]=data[i+2]=value;
-    }
-    ctx.putImageData(pixels,0,0);
-    const thresholdCanvas=document.createElement('canvas');
-    thresholdCanvas.width=width;thresholdCanvas.height=height;
-    const thresholdCtx=thresholdCanvas.getContext('2d',{willReadFrequently:true});
-    thresholdCtx.drawImage(canvas,0,0);
-    const thresholdData=thresholdCtx.getImageData(0,0,width,height),px=thresholdData.data;
-    for(let i=0;i<px.length;i+=4){
-      const value=px[i]<175?0:255;
-      px[i]=px[i+1]=px[i+2]=value;
-    }
-    thresholdCtx.putImageData(thresholdData,0,0);
-    const variants=[canvas,thresholdCanvas];
-    const configs=[
-      {tessedit_pageseg_mode:'6',preserve_interword_spaces:'1',user_defined_dpi:'300'},
-      {tessedit_pageseg_mode:'11',preserve_interword_spaces:'1',user_defined_dpi:'300'}
-    ];
-    let bestText='',bestScore=-1;
-    for(let i=0;i<variants.length;i++){
-      const result=await Tesseract.recognize(variants[i],'rus+eng',{logger:status,...configs[i]});
-      const value=(result.data.text||'').trim();
-      const confidence=Number(result.data.confidence)||0;
-      const useful=(value.match(/[А-Яа-яЁёA-Za-z0-9]/g)||[]).length;
-      const junk=(value.match(/[�□|~^]/g)||[]).length;
-      const score=confidence+Math.min(useful,500)*.035-junk*2;
-      if(score>bestScore){bestScore=score;bestText=value;}
-    }
-    canvas.width=canvas.height=thresholdCanvas.width=thresholdCanvas.height=1;
-    return bestText;
+      if(el&&m.status)el.textContent='Распознавание фото: '+m.status+(m.progress!=null?' '+Math.round(m.progress*100)+'%':'');
+    }});
+    return result.data.text||'';
   }
   if(ext==='pdf'){
     const pdfjs=await loadGlobiLibrary('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');
