@@ -2958,6 +2958,33 @@ function closeDrawer(){
   document.body.style.overflow='';
 }
 
+/* Свайпы для открытия и закрытия бокового меню на телефонах. */
+(function initDrawerSwipe(){
+  let startX=0,startY=0,startTime=0,tracking=false;
+  const EDGE=34,MIN_SWIPE=65,MAX_VERTICAL=75,MAX_TIME=700;
+  document.addEventListener('touchstart',e=>{
+    if(window.innerWidth>899||!e.touches||e.touches.length!==1){tracking=false;return;}
+    const t=e.touches[0];
+    const drawer=document.getElementById('drawer');
+    const opened=drawer&&drawer.classList.contains('open');
+    if(!opened&&t.clientX>EDGE){tracking=false;return;}
+    if(!opened&&e.target.closest('input,textarea,select,[contenteditable="true"],.chat-view,.globi-wrap')){tracking=false;return;}
+    startX=t.clientX;startY=t.clientY;startTime=Date.now();tracking=true;
+  },{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(!tracking||!e.changedTouches||!e.changedTouches.length){tracking=false;return;}
+    tracking=false;
+    const t=e.changedTouches[0];
+    const dx=t.clientX-startX,dy=t.clientY-startY;
+    if(Date.now()-startTime>MAX_TIME||Math.abs(dy)>MAX_VERTICAL||Math.abs(dx)<MIN_SWIPE)return;
+    const drawer=document.getElementById('drawer');
+    const opened=drawer&&drawer.classList.contains('open');
+    if(dx>0&&!opened)openDrawer();
+    else if(dx<0&&opened)closeDrawer();
+  },{passive:true});
+  document.addEventListener('touchcancel',()=>{tracking=false;},{passive:true});
+})();
+
 /* ==================== GLOBI ==================== */
 function renderGlobi(){
   const c=document.getElementById('globiContent');
