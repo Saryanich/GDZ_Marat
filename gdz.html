@@ -1185,39 +1185,39 @@ body{min-width:0;width:100%;overflow-x:hidden}
   .main{padding-top:.85rem}
 }
 
-/* Полёт мини-иконки Globi после свайпа вниз */
-.globi-swipe-flow{
-  position:fixed;z-index:9998;width:46px;height:46px;border-radius:50%;
-  padding:3px;pointer-events:none;opacity:0;will-change:transform,opacity;
-  background:linear-gradient(135deg,rgba(52,211,153,.95),rgba(59,130,246,.8));
-  box-shadow:0 0 18px rgba(52,211,153,.7),0 0 48px rgba(52,211,153,.28);
-  animation:globiSwipeJourney 2.15s cubic-bezier(.22,.72,.18,1) forwards;
+/* Полноэкранное раскрытие Globi по свайпу вниз */
+.globi-swipe-reveal{
+  position:fixed;inset:0;z-index:10050;pointer-events:none;overflow:hidden;
+  background:radial-gradient(circle at 50% 8%,#174c3c 0%,#071b16 42%,#030a08 100%);
+  clip-path:circle(26px at 50% 0px);
+  transition:clip-path .95s cubic-bezier(.16,1,.3,1),opacity .32s ease;
+  opacity:1;
 }
-.globi-swipe-flow::before{
-  content:"";position:absolute;inset:-9px;border-radius:50%;
-  border:1px solid rgba(110,255,205,.55);
-  box-shadow:0 0 22px rgba(52,211,153,.45);
-  animation:globiSwipePulse .8s ease-out 2;
+.globi-swipe-reveal.expand{clip-path:circle(160vmax at 50% 0px)}
+.globi-swipe-reveal.fade{opacity:0}
+.globi-swipe-reveal-logo{
+  position:absolute;top:-28px;left:50%;width:56px;height:56px;padding:3px;
+  border-radius:50%;transform:translate(-50%,-50%) scale(.72);
+  background:linear-gradient(135deg,#6ee7b7,#60a5fa);
+  box-shadow:0 0 24px rgba(52,211,153,.8),0 0 70px rgba(52,211,153,.38);
+  transition:top .85s cubic-bezier(.16,1,.3,1),transform .85s cubic-bezier(.16,1,.3,1);
 }
-.globi-swipe-flow img{
+.globi-swipe-reveal.expand .globi-swipe-reveal-logo{
+  top:43%;transform:translate(-50%,-50%) scale(2.15) rotate(360deg);
+}
+.globi-swipe-reveal-logo img{
   display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;
-  border:2px solid rgba(255,255,255,.9);
+  border:2px solid rgba(255,255,255,.95);
 }
-@keyframes globiSwipeJourney{
-  0%{opacity:0;transform:translate3d(0,0,0) scale(.18) rotate(-25deg);filter:blur(3px)}
-  9%{opacity:1;transform:translate3d(0,0,0) scale(.72) rotate(0);filter:blur(0)}
-  30%{opacity:1;transform:translate3d(var(--gx1),var(--gy1),0) scale(.95) rotate(100deg)}
-  57%{opacity:1;transform:translate3d(var(--gx2),var(--gy2),0) scale(1.08) rotate(230deg)}
-  78%{opacity:1;transform:translate3d(var(--gx3),var(--gy3),0) scale(.82) rotate(330deg)}
-  100%{opacity:0;transform:translate3d(var(--gx4),var(--gy4),0) scale(.12) rotate(440deg);filter:blur(5px)}
+.globi-swipe-reveal-title{
+  position:absolute;top:calc(43% + 82px);left:0;width:100%;text-align:center;
+  color:#ecfdf5;font-size:22px;font-weight:800;letter-spacing:.4px;
+  opacity:0;transform:translateY(12px);transition:opacity .45s ease .35s,transform .45s ease .35s;
+  text-shadow:0 2px 24px rgba(52,211,153,.55);
 }
-@keyframes globiSwipePulse{
-  0%{transform:scale(.55);opacity:.8}
-  100%{transform:scale(1.9);opacity:0}
-}
+.globi-swipe-reveal.expand .globi-swipe-reveal-title{opacity:1;transform:translateY(0)}
 @media(prefers-reduced-motion:reduce){
-  .globi-swipe-flow{animation-duration:.01ms}
-  .globi-swipe-flow::before{animation:none}
+  .globi-swipe-reveal,.globi-swipe-reveal-logo,.globi-swipe-reveal-title{transition-duration:.01ms!important}
 }
 
 </style>
@@ -2994,38 +2994,31 @@ function closeDrawer(){
   document.body.style.overflow='';
 }
 
-/* Жесты: длинный свайп вправо открывает меню, вниз запускает Globi. */
+/* Длинные жесты: вправо — меню, вниз — полноэкранный переход в Globi. */
 (function initDrawerSwipe(){
-  let startX=0,startY=0,startTime=0,tracking=false;
-  let gestureMode='';
-  const MAX_TIME=1100;
+  let startX=0,startY=0,startTime=0,tracking=false,gestureMode='';
+  const MAX_TIME=1800;
+  let globiOpening=false;
 
-  function playGlobiFlow(x,y){
-    if(document.body.classList.contains('reduce-effects'))return;
-    const old=document.getElementById('globiSwipeFlow');
-    if(old)old.remove();
-
-    const icon=document.createElement('div');
-    icon.id='globiSwipeFlow';
-    icon.className='globi-swipe-flow';
-    icon.innerHTML='<img src="https://i.ibb.co/mL5KpfC/0800b2f7-2882-4660-8fe3-a7e35bf26abf.jpg" alt="Globi">';
-    const w=window.innerWidth,h=window.innerHeight;
-    const sx=Math.max(18,Math.min(w-58,x-22));
-    const sy=Math.max(45,Math.min(h-58,y-22));
-    const dx=w-sx+70,dy=h-sy+70;
-    icon.style.left=sx+'px';
-    icon.style.top=sy+'px';
-    icon.style.setProperty('--gx1',(dx*.28)+'px');
-    icon.style.setProperty('--gy1',(-Math.min(110,h*.14))+'px');
-    icon.style.setProperty('--gx2',(dx*.62)+'px');
-    icon.style.setProperty('--gy2',(dy*.48)+'px');
-    icon.style.setProperty('--gx3',(dx*.86)+'px');
-    icon.style.setProperty('--gy3',(dy*.78)+'px');
-    icon.style.setProperty('--gx4',dx+'px');
-    icon.style.setProperty('--gy4',dy+'px');
-    document.body.appendChild(icon);
-    icon.addEventListener('animationend',()=>icon.remove(),{once:true});
-    setTimeout(()=>{if(icon.isConnected)icon.remove();},2600);
+  function openGlobiWithReveal(){
+    if(globiOpening)return;
+    globiOpening=true;
+    const previous=document.getElementById('globiSwipeReveal');
+    if(previous)previous.remove();
+    const overlay=document.createElement('div');
+    overlay.id='globiSwipeReveal';
+    overlay.className='globi-swipe-reveal';
+    overlay.innerHTML='<div class="globi-swipe-reveal-logo"><img src="https://i.ibb.co/mL5KpfC/0800b2f7-2882-4660-8fe3-a7e35bf26abf.jpg" alt="Globi"></div><div class="globi-swipe-reveal-title">Globi</div>';
+    document.body.appendChild(overlay);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>overlay.classList.add('expand')));
+    setTimeout(()=>{
+      go('globi');
+      overlay.classList.add('fade');
+      setTimeout(()=>{
+        overlay.remove();
+        globiOpening=false;
+      },360);
+    },900);
   }
 
   document.addEventListener('touchstart',e=>{
@@ -3045,29 +3038,31 @@ function closeDrawer(){
     tracking=false;
     const t=e.changedTouches[0];
     const dx=t.clientX-startX,dy=t.clientY-startY;
-    if(Date.now()-startTime>MAX_TIME)return;
+    const elapsed=Date.now()-startTime;
+    if(elapsed>MAX_TIME)return;
     const drawer=document.getElementById('drawer');
     const opened=drawer&&drawer.classList.contains('open');
 
-    if(gestureMode==='drawer'&&opened&&dx<-85&&Math.abs(dy)<Math.abs(dx)*.65){
+    if(gestureMode==='drawer'&&opened&&dx<-100&&Math.abs(dx)>Math.abs(dy)*1.25){
       closeDrawer();
       return;
     }
-    /* Открытие меню — именно протяжённым движением от середины к правому краю. */
-    if(gestureMode==='page'&&!opened&&dx>window.innerWidth*.38&&
-       startX>=window.innerWidth*.28&&t.clientX>=window.innerWidth*.78&&
-       Math.abs(dy)<Math.abs(dx)*.45){
+    /* Горизонтальный жест должен быть длинным: минимум четверть экрана или 110 px. */
+    const horizontalMin=Math.max(110,window.innerWidth*.25);
+    if(gestureMode==='page'&&!opened&&dx>=horizontalMin&&dx>Math.abs(dy)*1.35){
       openDrawer();
       return;
     }
-    /* Вертикальный свайп вниз показывает Globi и отправляет его в плавный полёт. */
-    if(gestureMode==='page'&&!opened&&dy>95&&
-       Math.abs(dx)<Math.min(85,window.innerWidth*.18)){
-      playGlobiFlow(t.clientX,t.clientY);
+    /* Потянуть вниз в верхней части экрана — раскрыть Globi на весь экран. */
+    const verticalMin=Math.max(105,window.innerHeight*.13);
+    if(gestureMode==='page'&&!opened&&startY<=window.innerHeight*.48&&
+       dy>=verticalMin&&dy>Math.abs(dx)*1.35){
+      openGlobiWithReveal();
     }
   },{passive:true});
+
   document.addEventListener('touchcancel',()=>{tracking=false;},{passive:true});
-})();
+})(); 
 
 /* ==================== GLOBI ==================== */
 function renderGlobi(){
